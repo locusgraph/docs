@@ -111,7 +111,7 @@ Something that did not work as described and now does.
 
 | In the file | Becomes |
 | --- | --- |
-| Front matter `name` and `description` | The skill's name and what `list_agents` says it is for |
+| Front matter `name` and `description` | The skill's name and description, stored on the skill. `list_agents` shows the purpose entered when the agent was created, and an upload never changes it |
 | `## Gather` and `## Write` | Two phases, each with its own steps |
 | `### 1. Find the range` and the three other numbered headings | Four steps. `phase_position` restarts at 1 in each phase; the step ids keep their order across the whole skill |
 | `- Never ...` and `- Always ...` under `## Rules for every release` | Top-level rules, served with every `load_skill` |
@@ -145,9 +145,11 @@ Under a step heading or its sub-headings, these attach to that step. Anywhere el
 
 | Kind | What marks it today |
 | --- | --- |
-| Rule | A line with `always`, `never`, `must`, `do not`, `don't` or `only`, or any line under a heading that starts with one of those words |
+| Rule | A line with `always`, `never`, `must`, `do not`, `don't` or `only`, or any line under a heading that starts with `never`, `always`, `must`, `do not` or `don't` |
 | Check | A line with `verify`, `validate`, `done when`, `must pass` or `passes` |
 | Example | A code block, or anything under a heading with `example` in it |
+
+A line with both a check word and a rule word is a check: check words win. `Rule: Never ship before you verify the build` is read as a check, so keep check words out of rule lines.
 
 A table becomes a reference item. A line with `prefer`, `style` or `tone` becomes a preference, and a line with `decided` or `chose` becomes a decision.
 
@@ -195,7 +197,8 @@ Only a `SKILL.md` with nothing after its front matter fails. Front matter with n
 | Other markdown files | Served, and read into the graph as reference sections |
 | Other text files, scripts included | Served as text. Nothing is ever run |
 | Images, PDFs, fonts, office documents, audio and video, up to 2 MB | Served as base64 |
-| Key stores (`.pem`, `.key`, `.p12`, `.pfx`, `.jks`, `.keystore`, `.der`, `.kdbx`) | Withheld |
+| Binary key stores (`.p12`, `.pfx`, `.jks`, `.keystore`, `.der`, `.kdbx`, or a binary `.pem` or `.key`) | Withheld |
+| A text `.pem` or `.key` | Read as a text file: withheld only when it holds a private-key block. A certificate or public key is served as text |
 | Archives, databases, unknown binary types, allowed types over 2 MB | Listed as `not_served`, never stored |
 
 A file is binary when it holds a NUL byte or is not valid UTF-8; binary files are judged by extension against the list above.
