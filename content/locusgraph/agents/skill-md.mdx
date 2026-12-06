@@ -1,0 +1,234 @@
+export const meta = {
+  title: "Writing a SKILL.md for LocusGraph Agents | LocusGraph docs",
+  description:
+    "A complete skill folder that LocusGraph Agents reads as phases, steps, rules, checks and examples, and what the parser keeps and ignores.",
+};
+
+# Writing a SKILL.md for LocusGraph Agents
+
+An agent in LocusGraph Agents is one skill folder made into one graph. You upload the folder, the parser reads `SKILL.md` into steps, rules, checks, examples and sections, and an agent connected to `/agents/mcp` loads it with `load_skill` and reports each step with `record_step`.
+
+The parser reads structure, not intent. A step is a step because of how it is written: a numbered heading, or a numbered list under the right heading. This page is a complete skill that parses cleanly, followed by what each part turns into.
+
+## The folder
+
+```
+release-notes/
+  SKILL.md
+  templates/release-notes.md
+  reference/categories.md
+  assets/example-notes.png
+  .env
+```
+
+Upload the folder, not `SKILL.md` alone. Each file keeps its path relative to the folder that holds `SKILL.md`, so `SKILL.md` can name `templates/release-notes.md` and the agent can fetch it by that path. `.env` is skipped, and the upload says so.
+
+## The complete SKILL.md
+
+````markdown
+---
+name: release-notes
+description: Draft release notes for a tagged version from the pull requests merged since the last tag, and open them for review.
+---
+
+# Release notes
+
+Turns the pull requests merged since the last tag into notes a customer can read.
+
+## Rules for every release
+
+- Never name a customer in release notes.
+- Always link each change to its pull request.
+
+## Gather
+
+### 1. Find the range
+
+Read the last tag and list the pull requests merged into `main` since it.
+
+Rule: Only count pull requests merged into `main`.
+
+- [ ] Verify the range starts at the last tag, not at the first commit.
+
+```bash
+git log --merges --oneline "$(git describe --tags --abbrev=0)"..main
+```
+
+### 2. Sort the changes
+
+Put each pull request under Added, Changed or Fixed, as `reference/categories.md` describes.
+
+Rule: Do not list a refactor that changes nothing a user can see.
+
+- [ ] Verify every pull request in the range is in one group, or listed as skipped.
+
+## Write
+
+### 1. Draft from the template
+
+Copy `templates/release-notes.md` and write one line per change.
+
+Rule: Always write a line from the reader's side: what they can now do.
+
+- [ ] Verify each line links to its pull request.
+
+### 2. Open it for review
+
+Open a draft pull request that adds the notes to `CHANGELOG.md`, and request the release owner's review.
+
+- [ ] Done when the draft pull request is open and the owner is requested.
+````
+
+`templates/release-notes.md`:
+
+```markdown
+## v{version}
+
+### Added
+- {what the reader can now do} ([#{number}]({link}))
+
+### Changed
+
+### Fixed
+```
+
+`reference/categories.md`:
+
+```markdown
+# Categories
+
+## Added
+Something a user could not do before.
+
+## Changed
+Something a user already did that now works differently.
+
+## Fixed
+Something that did not work as described and now does.
+```
+
+## What the parser makes of it
+
+| In the file | Becomes |
+| --- | --- |
+| Front matter `name` and `description` | The skill's name and description, stored on the skill. `list_agents` shows the purpose entered when the agent was created, and an upload never changes it |
+| `## Gather` and `## Write` | Two phases, each with its own steps |
+| `### 1. Find the range` and the three other numbered headings | Four steps. `phase_position` restarts at 1 in each phase; the step ids keep their order across the whole skill |
+| `- Never ...` and `- Always ...` under `## Rules for every release` | Top-level rules, served with every `load_skill` |
+| A `Rule:` line under a step | A rule on that step |
+| A `- [ ] Verify ...` line under a step | A check on that step |
+| The `bash` block under step 1 | An example on that step |
+| Every heading, with everything under it | A section, kept word for word, that `load_skill` can return in full |
+| `templates/release-notes.md` and `reference/categories.md` | Bundled files. Both are markdown, so their headings are also read into the graph as reference sections |
+
+`load_skill` returns `kind: "procedure"`, `phases: [{ name, steps }]`, each step with its rules, checks, examples and lessons, the top-level rules, the sections, and the file list.
+
+## Steps come from structure
+
+A step is one of two things.
+
+**A numbered heading.** `## 1. Find the range`, `Step 1: Find the range`, `Phase 1: ...` or `Stage 1: ...`. Only the shallowest level at which numbered headings appear counts; a numbered heading deeper than that stays inside its step. A heading step holds its heading and everything under it up to the next heading at its level, sub-headings included.
+
+**A numbered list, when the skill has no numbered headings.** Each top-level item of a numbered list whose items mostly start with an imperative verb (`Read`, `Copy`, `Open`) is a step. Under a heading that starts with `Steps`, `Procedure` or `Workflow`, starts with `How to`, is `Process`, or ends in one of those words (`Deployment steps`, `Release process`), any top-level numbered list counts, unless most of its items start lowercase. With no numbered list under such a heading, each imperative top-level bullet is a step.
+
+Nothing else becomes a step. Bullets that are not imperative, lists of names and lists of traits stay text. `How it works` and `Process notes` are not procedure headings.
+
+For per-step rules, checks and examples, use numbered headings. A numbered list item keeps its sub-items, continuation lines and indented code in its own text, so a rule nested under a list item is part of the step's text, not a separate rule on it.
+
+## Phases
+
+Each numbered sequence is a phase. For heading steps, the phase is the heading above them, or the skill's name when there is none. For list steps, it is the heading of their list. In the example, `Gather` and `Write` are the phases.
+
+## Rules, checks and examples
+
+Under a step heading or its sub-headings, these attach to that step. Anywhere else, they are top-level.
+
+| Kind | What marks it today |
+| --- | --- |
+| Rule | A line with `always`, `never`, `must`, `do not`, `don't` or `only`, or any line under a heading that starts with `never`, `always`, `must`, `do not` or `don't` |
+| Check | A line with `verify`, `validate`, `done when`, `must pass` or `passes` |
+| Example | A code block, or anything under a heading with `example` in it |
+
+A line with both a check word and a rule word is a check: check words win. `Rule: Never ship before you verify the build` is read as a check, so keep check words out of rule lines.
+
+A table becomes a reference item. A line with `prefer`, `style` or `tone` becomes a preference, and a line with `decided` or `chose` becomes a decision.
+
+Lines the parser cannot place can go to a labeller model that picks one of these kinds from a fixed list. It labels only; it never decides what a step is.
+
+<Callout tone="note" title="Coming: `- [ ]` checks and `Rule:` lines by their marker">
+  Today, a `- [ ]` line is a check and a `Rule:` line is a rule because of the words in them, as in the table above. That is why every check in the example says `Verify` or `Done when`, and every rule says `Never`, `Always`, `Only` or `Do not`. An engine update in progress reads a `- [ ]` item under a step as that step's check, and a `Rule:` or `**Rule:**` line as that step's rule, by the marker alone, including under a numbered list step. It also adds an upload preview that shows what the parser understood and warns about a line that looks like a check or rule but did not parse, or a link to a file that is not in the upload. Neither is live yet. Writing them the way the example does works now and after that update.
+</Callout>
+
+## Guide or procedure
+
+A skill with numbered steps is a procedure. A skill with sections but no steps is a guide: a style guide, a library reference, a checklist of conventions. A guide is not an error. Its upload finishes, the agent is ready, and `list_agents` shows `kind: "guide"`.
+
+```markdown
+---
+name: api-style
+description: How we name, version and document HTTP endpoints.
+---
+
+# API style
+
+## Naming
+
+- Always use plural nouns for collections: `/memories`, not `/memory`.
+- Never put a verb in a path.
+
+## Errors
+
+Every error body has `code` and `message`.
+```
+
+`load_skill` serves a guide's sections and rules. `record_step` refuses on a guide, because there is no step to record.
+
+A skill with a procedure heading (`## Steps`) but nothing the parser reads as a step is also a guide, and its upload notes `parsed as a guide: no numbered steps found under "Steps"`. If you meant a procedure, number the list or the headings.
+
+Only a `SKILL.md` with nothing after its front matter fails. Front matter with no closing `---`, or a value that opens `[`, `{` or a quote without closing it, fails with its own reason.
+
+## Bundled files
+
+| File | What happens |
+| --- | --- |
+| Any file, at a path relative to the `SKILL.md` folder | Stored with that path. A path with `..`, or two files with the same path ignoring case, refuse the upload |
+| Dotfiles, files in dot-folders (`.env`, `.git/`), `node_modules/` | Skipped and reported, never stored |
+| A text file holding a credential (an `sk-` or `ghp_` key, a private key block, a real value assigned to a `*_KEY`, `*_SECRET`, `*_TOKEN` or `password` name) | Withheld: listed with its size, its content never stored or served. Placeholders such as `YOUR_API_KEY`, `<token>` or `${VAR}` are not credentials |
+| Other markdown files | Served, and read into the graph as reference sections |
+| Other text files, scripts included | Served as text. Nothing is ever run |
+| Images, PDFs, fonts, office documents, audio and video, up to 2 MB | Served as base64 |
+| Binary key stores (`.p12`, `.pfx`, `.jks`, `.keystore`, `.der`, `.kdbx`, or a binary `.pem` or `.key`) | Withheld |
+| A text `.pem` or `.key` | Read as a text file: withheld only when it holds a private-key block. A certificate or public key is served as text |
+| Archives, databases, unknown binary types, allowed types over 2 MB | Listed as `not_served`, never stored |
+
+A file is binary when it holds a NUL byte or is not valid UTF-8; binary files are judged by extension against the list above.
+
+Name a bundled file by its whole relative path in a step or section: `templates/release-notes.md`, not `the template`. A step whose text names a file's path carries that file's id in `files`, so the agent knows which file goes with which step.
+
+## What `load_skill` sends back
+
+A default `load_skill` response is capped at 24,000 characters of JSON, because a client drops a tool result that is too large.
+
+- Steps, with their rules, checks, examples and lessons, and the top-level checks are never cut.
+- What is left is filled with top-level rules, then sections in file order, then preferences, decisions, concepts, examples, references and docs.
+- From the first entry that does not fit, entries come back without their text, marked `truncated: true`, with the id of the section that holds them. A `note` says how many were cut.
+- A step's own text is cut at its title plus about 2,000 characters, and names the section that holds it in full.
+
+`load_skill` with `section: <id>` returns that section and every section nested under it, each up to 32 KB. `load_skill` with `file: <id or path>` returns a bundled file: text in pages of 64,000 characters, binary in pages of 16,000 base64 characters, with `next_offset` for the next page. Neither starts a run.
+
+The files list in a default response carries only `id`, `path`, `kind` and `bytes`; content comes only on request.
+
+## What changes a skill
+
+Only a new upload. What agents learn while running a skill is kept as lessons on its steps, scored by later runs and removed when they keep failing. Lessons never edit `SKILL.md`, and a correction to a step is served beside the step, not written into it.
+
+## Checklist
+
+- Front matter with `name` and `description`, closed with `---`.
+- Numbered headings for steps, grouped under a heading per phase.
+- Under each step: the instruction, then `Rule:` lines, then `- [ ]` checks, then code examples.
+- Rules worded with `always`, `never`, `must`, `do not` or `only`; checks with `verify` or `done when`.
+- Every bundled file named by its full relative path, uploaded with the folder.
+- No credentials in bundled files.
+
+<EarlyAccess product="LocusGraph Agents" />

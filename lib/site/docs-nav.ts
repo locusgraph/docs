@@ -1081,6 +1081,28 @@ const LG_MCP: DocsTree = {
   ],
 };
 
+/**
+ * LocusGraph Agents: a skill folder made into a graph that an agent loads
+ * and follows. One page for now, on writing the skill the parser reads.
+ */
+const LG_AGENTS: DocsTree = {
+  title: "Agents",
+  href: "/locusgraph/agents/skill-md",
+  blurb: "A skill folder an agent loads, follows step by step, and learns on.",
+  sections: [
+    {
+      title: "Skills",
+      items: [
+        {
+          title: "Writing a SKILL.md",
+          href: "/locusgraph/agents/skill-md",
+          blurb: "Phases, steps, rules, checks and bundled files the parser keeps",
+        },
+      ],
+    },
+  ],
+};
+
 const LG_API: DocsTree = {
   title: "API",
   href: "/locusgraph/api/search-memories",
@@ -1139,6 +1161,7 @@ export const NAV: Record<Product, DocsTree[]> = {
     LG_CONTEXTS,
     LG_REVIEW,
     LG_MCP,
+    LG_AGENTS,
     LG_GRAPHS,
     LG_API,
     LG_ENTERPRISE,

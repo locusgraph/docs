@@ -193,6 +193,9 @@ const PAGE_ICONS: Record<string, Icon> = {
   commands: TerminalWindowIcon,
   output: ScrollIcon,
   skills: SquaresFourIcon,
+
+  // LocusGraph Agents
+  "skill-md": ScrollIcon,
 };
 
 /**
@@ -222,6 +225,7 @@ const GROUP_ICONS: Record<string, Icon> = {
   Evals: GaugeIcon,
   CLI: TerminalWindowIcon,
   MCP: PlugIcon,
+  Agents: RobotIcon,
   API: WebhooksLogoIcon,
 };
 
