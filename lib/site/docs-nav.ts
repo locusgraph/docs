@@ -1083,7 +1083,7 @@ const LG_MCP: DocsTree = {
 
 /**
  * LocusGraph Agents: a skill folder made into a graph that an agent loads
- * and follows. One page for now, on writing the skill the parser reads.
+ * and follows, and the documents it is taught to look things up in.
  */
 const LG_AGENTS: DocsTree = {
   title: "Agents",
@@ -1097,6 +1097,21 @@ const LG_AGENTS: DocsTree = {
           title: "Writing a SKILL.md",
           href: "/locusgraph/agents/skill-md",
           blurb: "Phases, steps, rules, checks and bundled files the parser keeps",
+        },
+      ],
+    },
+    {
+      title: "Knowledge",
+      items: [
+        {
+          title: "Teaching documents",
+          href: "/locusgraph/agents/knowledge",
+          blurb: "The charged preview, limits, conflicts with steps, and removal",
+        },
+        {
+          title: "Searching knowledge",
+          href: "/locusgraph/agents/search-knowledge",
+          blurb: "search_knowledge, and why an answer says lexical",
         },
       ],
     },

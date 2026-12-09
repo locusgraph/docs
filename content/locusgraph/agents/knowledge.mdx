@@ -1,0 +1,115 @@
+export const meta = {
+  title: "Teaching an agent documents | LocusGraph docs",
+  description:
+    "Upload reference documents to a LocusGraph agent as knowledge: the charged preview, the limits, what a reading costs, conflicts with steps, masked credentials and removal.",
+};
+
+# Teaching an agent documents
+
+A skill tells an agent what to do. Knowledge is what it can look things up in while doing it: a runbook, a product spec, a policy PDF, a support macro export. You upload the documents, LocusGraph reads each one into concepts linked to the skill's steps and sections, and the agent searches them with [`search_knowledge`](/locusgraph/agents/search-knowledge).
+
+Knowledge never changes the skill. A document can add concepts and link them to steps, and it can say a step disagrees with it, but the step text stays as `SKILL.md` wrote it. Only a new skill upload changes a step.
+
+## In the console: Teach it more
+
+On the agent's page, **Teach it more** opens the knowledge upload. The owner and anyone the agent is shared with for writing can use it.
+
+1. Pick up to 5 documents, each up to 10 MB.
+2. Set the **cost cap per document**: $1 by default, at most $10.
+3. Click **Preview**. This is a real reading, and it is charged; the dialog says so before you click and shows what it cost afterwards.
+4. Read the preview for each file: the new concepts, the steps and sections they link to, any conflicts, the estimated cost, writes and batches, and whether the file fits.
+5. Click **Confirm and teach**. It stays disabled while any file does not fit.
+
+The dialog then follows each document through `queued`, `reading`, `linking` and `done` (or `failed`), and links to the agent's **Knowledge** tab.
+
+Cancel closes the dialog during a preview, but the reading carries on and is still charged. Previewing or uploading the same file within 24 hours reuses that reading instead of paying again.
+
+## Formats and limits
+
+| | |
+| --- | --- |
+| Formats | `md`, `txt`, `pdf`, `docx`, `html`, `epub`, `rst`, `adoc`, `org`, `pptx`, `odt`, `ipynb`, `eml`, `mbox`, `rtf`, `csv`, `tsv`, `xlsx`, `json` and other plain text |
+| Per upload | 5 files |
+| Per file | 10 MB |
+| Per agent | 50 documents and 200 MB, counting every document not removed |
+| Cost cap | `max_usd` per document, $1 by default, at most $10 |
+| Same content twice | Refused with 409 |
+
+## The preview is a real reading
+
+A preview reads the document the same way an upload does, so it costs what an upload costs. It answers, per file:
+
+| Field | What it says |
+| --- | --- |
+| `new_concepts` | The concepts the document would add |
+| `links` | The steps, sections and other knowledge they would link to |
+| `conflicts` | Places where the document disagrees with the skill |
+| `estimated_usd`, `estimated_writes`, `batches` | What the upload would cost and write |
+| `fits`, `problem` | Whether the file can be taught as it is, and if not, what to do |
+| `known_basis` | How the reading chose what the agent already holds to compare against |
+| `charged` | What this preview cost, with `charged_usd` for the whole request |
+
+A file does not fit when its reading stopped at `max_usd`, needed more than 150 batches, or found more than 150 concepts. `problem` then says to split the file or raise the cap. One file that fails does not fail the others.
+
+The reading is kept for 24 hours by the file's content. Teaching the same file inside that window reuses it and charges nothing more. After 24 hours, the next upload reads it again and is charged again.
+
+An account with no credit gets 402 before anything is read. A preview needs a signed-in owner or write share, or a key with `graph.create`; an `agents.run` key gets 403 rather than a paid preview.
+
+## What a document is compared against
+
+Before a document is read, the reader is told what the agent already knows, so it can link to it and notice where it disagrees. That list always starts with every step of the skill and every labelled line (rules, checks, decisions, preferences, concepts). The room left is filled with the knowledge, examples and references most similar to the document, then the rest of the agent's knowledge and its sections.
+
+`known_basis` on the preview and on each document says which way the list was built: `similarity` when at least one item was chosen by similarity, `recency` when similarity was not available and the usual order was used.
+
+## Conflicts with the skill
+
+| The document disagrees with | What happens |
+| --- | --- |
+| A step, or a rule, check, decision, preference or concept line inside a step | A **step to review** event in the agent's History, one per conflicting line, with the step and the new text. The step is unchanged |
+| A labelled line outside every step | A **skill line to review** event in History, with the line |
+| A section | The section carries it in `contradicted_by`, with `knowledge: {doc_id, file}`, so `load_skill` shows both and the agent decides which to use |
+
+Read the History events and decide. If the document is right, change `SKILL.md` and upload the skill again. If the skill is right, the document stays as one source among others.
+
+## Credentials in a document
+
+A document with a pasted key is not refused. Each credential value is replaced with `[secret]`, so it never reaches the graph, the vectors or search:
+
+- In a text format, the value is masked before the file is stored, so the reader never sees it.
+- In a PDF, office document or other binary format, it is masked in everything read from the file before any of it is kept.
+
+Placeholders such as `your-api-key` or `${TOKEN}` are left alone. The preview warns, per file, how many values were masked.
+
+This differs from a [bundled skill file](/locusgraph/agents/skill-md#bundled-files), which is withheld whole when it holds a credential.
+
+## The Knowledge tab
+
+The agent's **Knowledge** tab lists each document with its status, concepts, links, conflicts, size, cost and when it was added, and shows how much of the 50 documents and 200 MB is used. Expanding a document shows the steps it links to, its conflicts and every concept with its links. Each step on the agent's page also shows the concepts that link to it, marking any that contradict it.
+
+## Removing a document
+
+Only the owner can remove a document. A write share gets 403, and a document still being read cannot be removed yet (409).
+
+Removing deletes the document's concepts with their links and vectors, and the stored file. Lessons on those concepts are kept but orphaned. History gets a `knowledge_removed` event. Steps and sections are not touched.
+
+Teaching the same file again later gives the same concept ids.
+
+## Over REST
+
+| Route | What it does |
+| --- | --- |
+| `POST /v1/agents/:slug/knowledge` | Multipart `files` (up to 5) and optional `max_usd`. Queues each document |
+| `POST /v1/agents/:slug/knowledge?dry_run=1` | The charged preview. Stores nothing |
+| `GET /v1/agents/:slug/knowledge` | The documents, with the limits |
+| `GET /v1/agents/:slug/knowledge/:doc_id` | One document, with its concepts, their links and its conflicts |
+| `DELETE /v1/agents/:slug/knowledge/:doc_id` | Remove a document. Owner only |
+
+Uploads and previews need `graph.create` and write access to the agent.
+
+<Callout tone="note" title="Search by meaning can lag a new document">
+  A document is searchable by its words as soon as it is `done`. Search by meaning can take a few
+  minutes longer to find it, while its vectors are indexed. Until then `search_knowledge` answers
+  with `used: lexical`.
+</Callout>
+
+<EarlyAccess product="LocusGraph Agents" />
