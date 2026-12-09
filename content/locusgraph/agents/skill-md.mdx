@@ -111,7 +111,7 @@ Something that did not work as described and now does.
 
 | In the file | Becomes |
 | --- | --- |
-| Front matter `name` and `description` | The skill's name and description, stored on the skill. `list_agents` shows the purpose entered when the agent was created, and an upload never changes it |
+| Front matter `name` and `description` | The skill's name and description, stored on the skill. `load_skill` returns the description as `skill_description`. `list_agents` shows the agent's purpose, entered when the agent was created and editable by its owner; an upload never changes it |
 | `## Gather` and `## Write` | Two phases, each with its own steps |
 | `### 1. Find the range` and the three other numbered headings | Four steps. `phase_position` restarts at 1 in each phase; the step ids keep their order across the whole skill |
 | `- Never ...` and `- Always ...` under `## Rules for every release` | Top-level rules, served with every `load_skill` |
@@ -133,7 +133,7 @@ A step is one of two things.
 
 Nothing else becomes a step. Bullets that are not imperative, lists of names and lists of traits stay text. `How it works` and `Process notes` are not procedure headings.
 
-For per-step rules, checks and examples, use numbered headings. A numbered list item keeps its sub-items, continuation lines and indented code in its own text, so a rule nested under a list item is part of the step's text, not a separate rule on it.
+A numbered list item keeps its sub-items, continuation lines and indented code in its own text. The exceptions are `Rule:`, `- [ ]` and `Example:` lines indented under it, which become that step's rules, checks and examples, as below.
 
 ## Phases
 
@@ -141,23 +141,55 @@ Each numbered sequence is a phase. For heading steps, the phase is the heading a
 
 ## Rules, checks and examples
 
-Under a step heading or its sub-headings, these attach to that step. Anywhere else, they are top-level.
+Under a step, these belong to that step: under a step heading or its sub-headings, or indented under a numbered list step. Outside every step, they are skill-wide.
 
-| Kind | What marks it today |
+**Marked lines.** A marker decides the kind, whatever the words say.
+
+| Line | Becomes |
 | --- | --- |
-| Rule | A line with `always`, `never`, `must`, `do not`, `don't` or `only`, or any line under a heading that starts with `never`, `always`, `must`, `do not` or `don't` |
-| Check | A line with `verify`, `validate`, `done when`, `must pass` or `passes` |
-| Example | A code block, or anything under a heading with `example` in it |
+| `- [ ] text` or `- [x] text` | A check. It keeps its indented continuation lines |
+| `Rule: text` or `**Rule:** text` | A rule. It ends at its own line end |
+| `Example: text` or `**Example:** text` | An example |
+| A code block, or anything under a heading with `example` in it | An example |
 
-A line with both a check word and a rule word is a check: check words win. `Rule: Never ship before you verify the build` is read as a check, so keep check words out of rule lines.
+A marked line under a step is cut out of the step's text, so it is never counted twice. It also starts its own block, so it is never joined into the paragraph above it.
+
+A near miss stays text, and the upload warns with its line number: `[ ] text` without a bullet, `- [] text`, `Rule - text`, or a bare `Rule:`. Lines inside code fences are never warned about.
+
+**Unmarked lines.** A line with no marker is labelled by its words.
+
+| Kind | Words that mark it |
+| --- | --- |
+| Rule | `always`, `never`, `must`, `do not`, `don't` or `only`, or any line under a heading that starts with `never`, `always`, `must`, `do not` or `don't` |
+| Check | `verify`, `validate`, `done when`, `must pass` or `passes` |
+
+An unmarked line with both a check word and a rule word is a check: check words win. `- Never ship before you verify the build` is read as a check. Write it as `Rule: Never ship before you verify the build` to keep it a rule.
 
 A table becomes a reference item. A line with `prefer`, `style` or `tone` becomes a preference, and a line with `decided` or `chose` becomes a decision.
 
-Lines the parser cannot place can go to a labeller model that picks one of these kinds from a fixed list. It labels only; it never decides what a step is.
+**One sentence per line.** A line that ends a sentence (`.`, `!` or `?`) before a line that starts with a capital is its own item, not a wrapped line. So a step body written one sentence per line keeps each rule, check or decision in it apart:
 
-<Callout tone="note" title="Coming: `- [ ]` checks and `Rule:` lines by their marker">
-  Today, a `- [ ]` line is a check and a `Rule:` line is a rule because of the words in them, as in the table above. That is why every check in the example says `Verify` or `Done when`, and every rule says `Never`, `Always`, `Only` or `Do not`. An engine update in progress reads a `- [ ]` item under a step as that step's check, and a `Rule:` or `**Rule:**` line as that step's rule, by the marker alone, including under a numbered list step. It also adds an upload preview that shows what the parser understood and warns about a line that looks like a check or rule but did not parse, or a link to a file that is not in the upload. Neither is live yet. Writing them the way the example does works now and after that update.
-</Callout>
+```markdown
+### 1. Ship it
+
+Read the changelog and list the changes.
+Never deploy on a Friday.
+```
+
+The second line is a rule on the step. A line ending in a common abbreviation (`e.g.`, `i.e.`, `etc.`, `vs.`) still wraps into the next.
+
+**The labeller.** Lines the parser cannot place go to a labeller, Claude Haiku 5.5, which picks one of these kinds from a fixed list, for at most $0.01 a skill. It labels only; it never decides what a step is.
+
+## Previewing an upload
+
+`POST /v1/agents/:slug/ingest?dry_run=1` with the same files saves nothing and charges nothing. It answers what the parser understood:
+
+- `kind`, and the steps with their rules, checks, examples and the files they mention;
+- the skill-wide items and the sections;
+- the files, with what is read into the skill and what is not served;
+- `warnings`: near misses; a link in `SKILL.md` to a file that is not in the upload (a markdown link, a path with a folder, or a markdown file name in backticks); withheld files, binaries that are not served and skipped hidden paths; and a well-formed `Rule:` or `- [ ]` that still sits inside a step's text (behind a `>` quote, say).
+
+The preview runs the parser only. In a real upload, the labeller may still place lines the parser left as text. The real upload keeps the same warnings on its run.
 
 ## Guide or procedure
 
@@ -209,7 +241,8 @@ Name a bundled file by its whole relative path in a step or section: `templates/
 
 A default `load_skill` response is capped at 24,000 characters of JSON, because a client drops a tool result that is too large.
 
-- Steps, with their rules, checks, examples and lessons, and the top-level checks are never cut.
+- Steps, with their rules, checks and examples, and the top-level checks are never cut.
+- Lessons have their own budget of 12,000 characters, so they never push skill text out. Past it, lessons on steps and the highest-scored lessons are kept, and `lessons_cut` lists the ids left out.
 - What is left is filled with top-level rules, then sections in file order, then preferences, decisions, concepts, examples, references and docs.
 - From the first entry that does not fit, entries come back without their text, marked `truncated: true`, with the id of the section that holds them. A `note` says how many were cut.
 - A step's own text is cut at its title plus about 2,000 characters, and names the section that holds it in full.
@@ -220,14 +253,20 @@ The files list in a default response carries only `id`, `path`, `kind` and `byte
 
 ## What changes a skill
 
-Only a new upload. What agents learn while running a skill is kept as lessons on its steps, scored by later runs and removed when they keep failing. Lessons never edit `SKILL.md`, and a correction to a step is served beside the step, not written into it.
+Steps change only with a new upload of the skill.
+
+- The owner can replace one bundled file with `PUT /v1/agents/:slug/files/*path`. Its reference sections are rebuilt; steps, step ids and lessons stay. `SKILL.md` cannot be replaced this way.
+- [Knowledge documents](/locusgraph/agents/knowledge) add concepts beside the skill and never edit it. Where one disagrees with a step, History gets a step to review.
+- What agents learn while running a skill is kept as lessons on its steps, scored by later runs and removed when they keep failing. Lessons never edit `SKILL.md`, and a correction to a step is served beside the step, not written into it.
 
 ## Checklist
 
 - Front matter with `name` and `description`, closed with `---`.
 - Numbered headings for steps, grouped under a heading per phase.
 - Under each step: the instruction, then `Rule:` lines, then `- [ ]` checks, then code examples.
-- Rules worded with `always`, `never`, `must`, `do not` or `only`; checks with `verify` or `done when`.
+- `Rule:` for rules and `- [ ]` for checks, so the marker decides rather than the words.
+- One sentence per line in a step body, so each rule or decision in it stands alone.
+- A `dry_run=1` preview before the real upload, with its warnings read.
 - Every bundled file named by its full relative path, uploaded with the folder.
 - No credentials in bundled files.
 

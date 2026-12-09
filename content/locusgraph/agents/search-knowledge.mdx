@@ -1,0 +1,88 @@
+export const meta = {
+  title: "Searching an agent's knowledge | LocusGraph docs",
+  description:
+    "The search_knowledge MCP tool: its arguments, what it returns, and why an answer says similarity or lexical.",
+};
+
+# Searching an agent's knowledge
+
+An agent reads the documents it was [taught](/locusgraph/agents/knowledge) with the `search_knowledge` tool on `/agents/mcp`. It starts no run and writes nothing.
+
+## Finding what there is
+
+`load_skill` lists the agent's documents that are done:
+
+```json
+"knowledge": [
+  { "doc_id": "agk_9f2c1e", "title": "Deploy runbook", "concepts": 42 },
+  { "doc_id": "agk_31b07a", "title": "Incident policy", "concepts": 18 }
+]
+```
+
+Newest first, in at most 2,000 characters of the response. `knowledge_truncated: true` means some were left out. An agent with no documents has no `knowledge` field.
+
+## Arguments
+
+| Argument | |
+| --- | --- |
+| `agent` | The agent id from `list_agents` |
+| `question` | What to look up, up to 500 characters |
+| `limit` | 1 to 10 results, 5 by default |
+| `doc` | Optional. A `doc_id` from `load_skill`, to search one document |
+
+```json
+{
+  "agent": "deploy_helper",
+  "question": "how long do we wait before rolling back a canary?",
+  "doc": "agk_9f2c1e"
+}
+```
+
+## What comes back
+
+```json
+{
+  "results": [
+    {
+      "id": "knowledge:deploy_helper__canary_rollback_window_4be81c",
+      "title": "Deploy runbook",
+      "text": "Roll back a canary that breaches its error budget within 15 minutes.",
+      "doc": { "id": "agk_9f2c1e", "filename": "deploy-runbook.md" },
+      "links": [{ "to": "step:deploy_helper__030_watch_the_canary", "type": "related_to" }],
+      "score": 0.82,
+      "score_basis": "similarity"
+    }
+  ],
+  "used": "similarity"
+}
+```
+
+Each result is one concept from a document: its text, up to 1,500 characters, the title and file of the document it came from, and the steps and sections it links to. Links to other knowledge are left out.
+
+## Similarity or lexical
+
+`used` says how the answer was found.
+
+| `used` | Meaning |
+| --- | --- |
+| `similarity` | Search by meaning answered |
+| `lexical` | Search by meaning could not answer, so the words of the question were matched instead |
+
+With `lexical`, `lexical_because` says why:
+
+| `lexical_because` | Meaning |
+| --- | --- |
+| `vectors_failed` | The embedding or the vector search failed |
+| `outranked` | The nearest knowledge all came from documents other than the one asked for in `doc`, or from a document not yet done |
+| `no_vector_match` | The index holds no vector for this agent's knowledge, or for the document asked for, yet |
+
+A newly taught document can take a few minutes before search by meaning finds it. Until then it answers `lexical` with `no_vector_match`, and the words still match.
+
+## Who can search
+
+Any agent the credential can read, including one shared read-only. A search counts against the `/agents/mcp` read rate limit and is kept in the session log. It is not charged.
+
+<Callout tone="note" title="Reconnect after an upgrade">
+  MCP clients cache the tool list. A client connected before `search_knowledge` existed does not
+  offer it until it reconnects.
+</Callout>

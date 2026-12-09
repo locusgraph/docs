@@ -196,6 +196,8 @@ const PAGE_ICONS: Record<string, Icon> = {
 
   // LocusGraph Agents
   "skill-md": ScrollIcon,
+  knowledge: BookOpenIcon,
+  "search-knowledge": MagnifyingGlassIcon,
 };
 
 /**
