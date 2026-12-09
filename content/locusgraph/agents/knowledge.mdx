@@ -47,7 +47,7 @@ A preview reads the document the same way an upload does, so it costs what an up
 | `estimated_usd`, `estimated_writes`, `batches` | What the upload would cost and write |
 | `fits`, `problem` | Whether the file can be taught as it is, and if not, what to do |
 | `known_basis` | How the reading chose what the agent already holds to compare against |
-| `charged` | What this preview cost, with `charged_usd` for the whole request |
+| `charged` | Whether this preview paid for a reading: `false` when it reused one. `charged_usd` is what the whole request cost |
 
 A file does not fit when its reading stopped at `max_usd`, needed more than 150 batches, or found more than 150 concepts. `problem` then says to split the file or raise the cap. One file that fails does not fail the others.
 
