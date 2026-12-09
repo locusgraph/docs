@@ -30,10 +30,14 @@ These operations send text to a language model:
 | --- | --- | --- |
 | [Deep recall](/locusgraph/recall/deep-recall) | The question, and the memories the walk retrieves | Claude Haiku 5.5 plans the walk; Claude Sonnet 5.5 writes the answer |
 | [Observe](/locusgraph/review/observe) | Each pending observation, when it is judged | Claude Haiku 5.5 splits it into claims; Claude Sonnet 5.5 judges them |
-| Ingest, and [teaching an agent documents](/locusgraph/agents/knowledge) | The document being read | Read by Shardwise, LocusGraph's document reader |
+| Ingest, and [teaching an agent documents](/locusgraph/agents/knowledge) | The document being read | Read by Shardwise, LocusGraph's document reader, which runs on Vercel and sends the document to a third-party model chosen by Shardwise |
 | An [agent skill upload](/locusgraph/agents/skill-md) | The lines of `SKILL.md` the parser could not place | Claude Haiku 5.5 |
 
-Storing a memory and searching send text to an embedding model, OpenAI's, to turn it into a vector. No language model reads it. Browsing contexts, linking and deleting send nothing.
+Storing a memory and searching send text to an embedding model, OpenAI's, to turn it into a vector. No language model reads it.
+
+Ingest and teaching an agent documents also send the embedding model short excerpts of each document before it is read: up to 8, each at most 1,500 characters, taken from the first 256 KB, with credentials masked. They are used to choose what the document is compared against.
+
+Browsing contexts, linking and deleting send nothing.
 
 That is the boundary to reason about when the question is *"does our data leave the region"*, and deep recall reports its own `usage` per call, so the traffic is measurable rather than inferred.
 
