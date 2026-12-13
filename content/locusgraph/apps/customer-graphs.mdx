@@ -1,0 +1,114 @@
+export const meta = {
+  title: "A knowledge base for each customer | LocusGraph docs",
+  description:
+    "Give each of your customers a private graph from your own server: a management key, customer keys held to one graph, usage and caps per graph, and deleting a customer's data.",
+};
+
+# A knowledge base for each customer
+
+This is the other way to build on LocusGraph. Your customers never see LocusGraph or sign in to it: your server makes a graph for each of them, and a key that reaches only that graph. Everything is billed to your org.
+
+```
+your server (management key)
+  ├── POST /v1/graphs           one graph per customer
+  ├── POST /v1/keys             a customer key held to that graph
+  ├── GET  /v1/graphs/:id/usage what each customer cost
+  └── DELETE /v1/graphs/:id     everything, when the customer leaves
+
+your request path (customer key)
+  └── store, search, recall     this customer's graph, nothing else
+```
+
+If instead your app acts for people who have their own LocusGraph account, [sign them in](/locusgraph/apps/sign-in).
+
+## The management key
+
+In the accounts console, open **API keys** and make a key of the **Management** kind:
+
+| Environment | Address |
+| --- | --- |
+| Production | `https://accounts.locusgraph.com/keys/new` |
+| Dev | `https://accounts.dev.locusgraph.com/keys/new` |
+
+A management key is an `lg_sk_` key that can create graphs, make and revoke customer keys, and read usage and set caps on the graphs it made. It cannot read or write memories itself, and it reaches no other graph of your org: personal graphs, graphs made in the console and agent graphs are out of its reach. Keep it on your server only.
+
+## A graph per customer
+
+```bash
+curl -X POST https://api.locusgraph.com/v1/graphs \
+  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "Acme Corp" }'
+```
+
+Make it when the customer signs up. Store the `graph_id` with the customer's record.
+
+## A customer key held to that graph
+
+```bash
+curl -X POST https://api.locusgraph.com/v1/keys \
+  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "name": "acme", "graph_id": "'"$GRAPH_ID"'", "scopes": ["memory.read", "memory.write"] }'
+```
+
+| Field | |
+| --- | --- |
+| `name` | Yours, to recognise it later |
+| `graph_id` | Required. A graph this org's management keys made |
+| `scopes` | `memory.read` and `memory.write`, the default |
+| `expires_at` | Optional, in Unix seconds |
+
+The answer carries the key in `key`, once. Store it encrypted with the customer's record. Use it, and only it, in any request served for that customer: a routing bug then fails as `403` instead of reading another customer's graph.
+
+```typescript
+import { LocusGraphClient } from "@locusgraph/client";
+
+const client = new LocusGraphClient({ agent_secret: customer.locusgraphKey, graph_id: customer.graphId });
+await client.storeEvent({ event_kind: "fact", payload: { data: "Acme ships on Thursdays" } });
+```
+
+`GET /v1/keys?graph_id=` lists a graph's customer keys, paged with `after` from `next`, and `DELETE /v1/keys/:key_id` revokes one. The accounts console lists them under **Customer keys**.
+
+A customer key cannot make keys or graphs.
+
+## Usage per customer
+
+```bash
+curl "https://api.locusgraph.com/v1/graphs/$GRAPH_ID/usage?from=2026-12-01&to=2026-12-31" \
+  -H "Authorization: Bearer $MANAGEMENT_KEY"
+```
+
+`days` lists each day's quantity, model calls, tokens, `provider_cost_usd` and `billed_usd`, and `totals` sums them. Without dates it covers the current UTC month, up to 366 days at most. Usage that has not settled yet shows its provider cost with `billed_usd` 0. Use it to bill your customers.
+
+## Caps per customer
+
+So that one customer cannot use up your wallet, cap their graph:
+
+```bash
+curl -X PATCH https://api.locusgraph.com/v1/graphs/$GRAPH_ID/settings \
+  -H "Authorization: Bearer $MANAGEMENT_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "max_memories": 100000, "max_usd_per_month": 25 }'
+```
+
+`null` removes a cap. A graph at a cap answers `402` `PAYMENT_REQUIRED` naming the cap on the next write, upload or deep recall. The spend cap counts the current UTC month; the call that crosses it is not stopped partway.
+
+## When a customer leaves
+
+```bash
+curl -X DELETE "https://api.locusgraph.com/v1/graphs/$GRAPH_ID?purge=true&confirm=Acme%20Corp" \
+  -H "Authorization: Bearer $MANAGEMENT_KEY"
+```
+
+`confirm` is the graph's name. One call revokes every customer key that reaches the graph and deletes the graph with everything in it, its usage rows included. The graph is gone at once; `purged: false` in the answer means the rest of its data is removed in the background within minutes. It answers `409` while an upload is still being read; try again when it finishes.
+
+<Callout tone="note" title="Agents are not per customer yet">
+  Customer keys and management keys reach no agent route. Agents belong to your org; a template
+  agent shared across customer graphs is not available yet.
+</Callout>
+
+## Next
+
+- **[API keys](/locusgraph/graphs/keys)**: keys for your own org
+- **[Multi-tenant](/locusgraph/use-cases/multi-tenant)**: why the graph is the wall between customers

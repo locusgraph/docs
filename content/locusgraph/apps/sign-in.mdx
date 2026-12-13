@@ -1,0 +1,136 @@
+export const meta = {
+  title: "Signing people in | LocusGraph docs",
+  description:
+    "OpenID Connect authorization code with PKCE S256, the resource parameter every app must send, scopes, the consent screen and its graph choice, and refresh token rotation.",
+};
+
+# Signing people in
+
+LocusGraph accounts are an OpenID Connect provider. A [registered app](/locusgraph/apps/register) signs a person in with the authorization code flow and PKCE, and gets an access token for the LocusGraph API, an ID token, and, if it asks, a refresh token.
+
+## Discovery
+
+| Environment | Issuer | API resource |
+| --- | --- | --- |
+| Production | `https://platform.locusgraph.com` | `https://api.locusgraph.com` |
+| Dev | `https://platform.dev.locusgraph.com` | `https://api.dev.locusgraph.com` |
+
+Read the endpoints from the issuer's discovery document rather than hard-coding them:
+
+```
+https://platform.dev.locusgraph.com/.well-known/openid-configuration
+```
+
+| Endpoint | Path on the issuer |
+| --- | --- |
+| Authorize | `/api/auth/oauth2/authorize` |
+| Token | `/api/auth/oauth2/token` |
+| UserInfo | `/api/auth/oauth2/userinfo` |
+| JWKS | `/api/auth/jwks` |
+| Revoke | `/api/auth/oauth2/revoke` |
+| End session | `/api/auth/oauth2/end-session` |
+
+ID tokens and access tokens are signed with EdDSA (Ed25519). Use a JOSE library that supports it.
+
+## Send `resource` on authorize and on the code exchange
+
+<Callout tone="trap" title="Without `resource`, the access token cannot call the API">
+  Send `resource=https://api.locusgraph.com` (dev: `https://api.dev.locusgraph.com`) on the
+  authorize request and on the token request that exchanges the code. Without it, the token
+  endpoint hands back an opaque access token instead of a signed one, and the LocusGraph API
+  rejects it with `401` `Invalid token`. Any other value is refused with `invalid_target`.
+</Callout>
+
+A refresh does not need `resource` again: the new access token keeps the resource the refresh token was issued for. If you do send it on a refresh, it must be the same value, so sending it every time is harmless.
+
+## The flow
+
+**1. Make a PKCE pair.** A random `code_verifier`, and its SHA-256 hash, base64url encoded, as the `code_challenge`. Only `S256` is accepted; `plain` is refused.
+
+**2. Send the person to authorize:**
+
+```
+GET https://platform.dev.locusgraph.com/api/auth/oauth2/authorize
+  ?response_type=code
+  &client_id=lgapp_...
+  &redirect_uri=https://acme.example/callback
+  &scope=openid profile email offline_access graphs:read graphs:write
+  &resource=https://api.dev.locusgraph.com
+  &code_challenge=...
+  &code_challenge_method=S256
+  &state=...
+  &nonce=...
+```
+
+Send a `state` you check on the way back, and a `nonce` you check in the ID token. LocusGraph does not require either, but your app needs both to stop a forged callback.
+
+**3. The person signs in and sees the consent screen.** They come back to your `redirect_uri` with `code` and `state`, or with `error=access_denied` if they chose **Deny**.
+
+**4. Exchange the code on your server:**
+
+```bash
+curl -X POST https://platform.dev.locusgraph.com/api/auth/oauth2/token \
+  -u "$CLIENT_ID:$CLIENT_SECRET" \
+  -d grant_type=authorization_code \
+  -d code="$CODE" \
+  -d redirect_uri=https://acme.example/callback \
+  -d code_verifier="$CODE_VERIFIER" \
+  -d resource=https://api.dev.locusgraph.com
+```
+
+The answer carries `access_token`, `id_token`, `expires_in` (300), and `refresh_token` when `offline_access` was granted.
+
+## Scopes
+
+| Scope | What it lets the app do |
+| --- | --- |
+| `openid` | Sign the person in and get an ID token |
+| `profile` | Their name and picture |
+| `email` | Their email address |
+| `offline_access` | A refresh token, so the app keeps access without the person present |
+| `graphs:read` | Search and read memories in the graphs the person chose |
+| `graphs:write` | Write memories, and create graphs when the person chose every graph |
+| `agents:read` | List agents, read their skills, and load them through `/agents/mcp` |
+| `agents:write` | Create, edit, delete and upload agents, and run them through `/agents/mcp` |
+| `knowledge:read` | Read the documents taught to an agent |
+| `knowledge:write` | Teach an agent documents, and remove them |
+| `members:read` | Read who can use a graph, and who an agent is shared with |
+
+Ask for the fewest scopes your app needs. Each one is also capped by the person's role in their org: an app never gets more than the person could do themselves, and a scope the role does not allow is left out of the token. No app scope reaches API keys, analytics, graph settings or agent sharing.
+
+`openid`, `profile`, `email` and `offline_access` alone sign a person in, but the access token reaches nothing in the API. Any of the other scopes makes the person choose an org and its graphs at consent.
+
+## The consent screen
+
+The consent screen shows your app's name, logo, owner and the host it will return to, and what each requested scope allows. A person in more than one org picks the org. Then they answer **Which graphs can it use?**:
+
+- **Every graph in** their org, or
+- one graph they pick.
+
+The answer is in the access token as `graph_ids`: `["*"]` for every graph, or the chosen graph's id.
+
+<Callout tone="note" title="A token held to chosen graphs cannot manage agents or make graphs">
+  With a graph picked, the token reaches that graph only. Creating a graph answers `403`, and every
+  agent route answers `403` `A graph-scoped credential cannot manage agents`, except listing
+  agents, which answers an empty list. An app that manages agents or creates graphs needs the
+  person to choose every graph.
+</Callout>
+
+## Refresh tokens
+
+A refresh token is issued only with `offline_access`, and lasts 30 days. Each refresh returns a new refresh token and ends the old one:
+
+```bash
+curl -X POST https://platform.dev.locusgraph.com/api/auth/oauth2/token \
+  -u "$CLIENT_ID:$CLIENT_SECRET" \
+  -d grant_type=refresh_token \
+  -d refresh_token="$REFRESH_TOKEN"
+```
+
+Store the new refresh token every time. Sending one that was already used counts as theft: every refresh token your app holds for that person is revoked and the request answers `invalid_grant`, so they have to sign in again. When two requests in your app might refresh at the same moment, let one refresh and the other wait for it.
+
+A refresh is refused with `access_denied` when the person has left the org, their role no longer allows the scopes, or the app's review no longer covers them.
+
+## Next
+
+- **[Tokens and the API](/locusgraph/apps/tokens)**: what the token carries, calling the API, rate limits and revoking

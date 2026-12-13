@@ -1,0 +1,85 @@
+export const meta = {
+  title: "Registering an app | LocusGraph docs",
+  description:
+    "Register an app that signs people in with their LocusGraph account: Developer apps, redirect addresses, the client secret and rotating it, review, turning an app off and deleting it.",
+};
+
+# Registering an app
+
+An app that reaches a person's LocusGraph on their behalf, such as a CRM reading their agents or a notes app writing to their graph, signs them in with their LocusGraph account. They see a consent screen, choose what the app may reach, and the app gets a token that acts as them within those limits.
+
+The first step is registering the app, which gives you a client id and a client secret.
+
+## Developer apps
+
+In the LocusGraph console, open **Developer apps**:
+
+| Environment | Address |
+| --- | --- |
+| Production | `https://app.locusgraph.com/developer/apps` |
+| Dev | `https://app.dev.locusgraph.com/developer/apps` |
+
+Owners and admins of an org register and change apps. Members can see them. An org holds at most 20 apps.
+
+**Register app** asks for:
+
+| Field | Rules |
+| --- | --- |
+| Name | Up to 80 characters. People see it on the consent screen |
+| Homepage | An `https` address |
+| Logo | Optional. An `https` link to a square image, shown on the consent screen |
+| Redirect addresses | 1 to 10. Where people come back to after they allow or deny the app |
+
+The app is made with a client id (`lgapp_...`) and a client secret (`lgsec_...`).
+
+<Callout tone="warn" title="The secret is shown once">
+  Copy the client secret when the app is made. LocusGraph keeps only a hash of it, and the app's page
+  never shows it again. If you lose it, rotate it.
+</Callout>
+
+## Redirect addresses
+
+- `https` addresses only, except `http` on `localhost`, `127.0.0.1` or `[::1]` for local development.
+- No custom schemes (`myapp://`), no `#fragment` and no user name or password in the address.
+- No wildcards. The `redirect_uri` an app sends must match a registered address exactly.
+
+Register each environment's address separately: your local one, your staging one and your production one.
+
+## A confidential client
+
+Every registered app is a confidential client. It authenticates at the token endpoint with its client id and secret (`client_secret_basic`), and it must also use PKCE. Keep the secret on your server; an app that runs only in a browser or on a phone has nowhere safe to keep it, so it needs a server of its own to do the token exchange.
+
+## Rotating the secret
+
+**Rotate secret** on the app's page makes a new secret and shows it once. The old secret stops working at once, with no overlap, so deploy the new one to your server straight after rotating. Until it has the new secret, your server cannot sign anyone in or refresh a token.
+
+## Review: unverified and verified apps
+
+A new app is not reviewed. Until LocusGraph reviews it:
+
+- Only members of the org that registered it can connect it. Anyone else is refused with `This app is not verified yet and works only for its own team`.
+- Members who connect it see an unverified warning on the consent screen.
+- It can reach only the org that registered it.
+
+A reviewed app can be connected by anyone. Ask LocusGraph to review your app before you open it to people outside your org.
+
+## Turning an app off
+
+**Turn off** stops sign-ins and token requests at once: the authorize endpoint refuses the app and the token endpoint answers `invalid_client`, refreshes included. Consents stay, so **Turn on** brings it back without asking anyone to consent again.
+
+LocusGraph can also suspend an app. A suspended app shows **Suspended**, and only LocusGraph can lift it.
+
+## Deleting an app
+
+**Delete app** removes the app, every consent people gave it and their refresh tokens. The client id stops working. There is no undo.
+
+<Callout tone="note" title="Access tokens already issued run out on their own">
+  Turning an app off, deleting it, or a person revoking it all stop new tokens at once. An access
+  token already issued is a signed token that the API checks without asking the platform, so it
+  keeps working until it expires, at most five minutes later. See
+  [Tokens and the API](/locusgraph/apps/tokens#revoking).
+</Callout>
+
+## Next
+
+- **[Signing people in](/locusgraph/apps/sign-in)**: authorization code with PKCE, the `resource` parameter, scopes and consent
