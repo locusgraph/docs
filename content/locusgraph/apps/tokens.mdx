@@ -1,0 +1,86 @@
+export const meta = {
+  title: "Tokens and the API | LocusGraph docs",
+  description:
+    "Calling the LocusGraph API with a person's access token: what the token carries, the errors, per-app rate limits, @locusgraph/client, and how revoking reaches a token.",
+};
+
+# Tokens and the API
+
+The access token from [signing a person in](/locusgraph/apps/sign-in) is a bearer token for the LocusGraph API, `https://api.locusgraph.com` (dev: `https://api.dev.locusgraph.com`). It works on the REST API under `/v1`, on `/mcp` and on `/agents/mcp`.
+
+```bash
+curl https://api.dev.locusgraph.com/v1/graphs \
+  -H "Authorization: Bearer $ACCESS_TOKEN"
+```
+
+## What the token carries
+
+A signed JWT (EdDSA) that lives 300 seconds. The claims an app may want to read:
+
+| Claim | |
+| --- | --- |
+| `sub` | The person |
+| `org_id` | The org they chose at consent |
+| `graph_ids` | `["*"]` for every graph in that org, or the graph they chose |
+| `scope` | The scopes granted, after their role capped them |
+| `client_id` | Your app |
+| `aud` | The API resource |
+| `exp` | When it stops working |
+
+Treat the token as opaque in your app unless you need one of these. The API checks it on every call: signature, issuer, audience, expiry, and that the person is still a member of the org.
+
+## Errors
+
+| Status | Body `code` | When |
+| --- | --- | --- |
+| `401` | `UNAUTHORIZED` | `Invalid token`: expired, wrong audience, an opaque token from a request without `resource`, or a missing claim. Refresh, or sign the person in again |
+| `401` | `UNAUTHORIZED` | `No longer a member of this organization`: the person left the org |
+| `403` | `FORBIDDEN` | `This credential lacks the <scope> scope`: the token does not carry a scope the route needs |
+| `403` | `FORBIDDEN` | `A graph-scoped credential cannot manage agents`: the person chose one graph, and the route manages agents |
+| `429` | `RATE_LIMITED` | Over your app's rate limit, below |
+| `503` | `SERVICE_UNAVAILABLE` | The token could not be checked right now. Retry shortly |
+
+Every error has the shape `{ "success": false, "error": { "code": "...", "message": "..." } }`.
+
+## Rate limits
+
+Each app has a rate limit, 60 a minute unless LocusGraph sets another for it. The API and the token endpoint count it differently.
+
+- **On the API** (`/v1` and `/agents/mcp`), the limit counts per person using the app, so one busy person does not slow down everyone else. Going over answers `429` `RATE_LIMITED` with `Retry-After` and the `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers. The API's own per-route limits apply as well.
+- **On the token endpoint**, the limit is one budget per app, shared by every person using it. A code exchange costs 12 times a refresh: the default allows 60 sign-ins or 720 refreshes a minute across all your users. Going over answers `429` `{"error":"rate_limited"}` with `retry-after`, for sign-ins and refreshes alike.
+
+Size the token budget for your whole user base. Access tokens last five minutes, so each active person refreshes about once every five minutes: at the default, about 3,600 people active at once use up the refresh budget, and then every one of them is refused. Refresh only when a token is near expiry and a request needs it, and ask LocusGraph to raise your app's limit before you get close.
+
+Wait for `Retry-After` before trying again.
+
+## With `@locusgraph/client`
+
+The client sends its secret as a bearer token, so a person's access token works in its place:
+
+```typescript
+import { LocusGraphClient } from "@locusgraph/client";
+
+const client = new LocusGraphClient({
+  server_url: "https://api.dev.locusgraph.com",
+  agent_secret: accessToken,
+});
+
+const graphs = await client.listGraphs();
+await client.retrieveMemories({ query: "what does this customer prefer?", graph_id: graphId });
+```
+
+The published client (2.0.0) does not refresh tokens. An access token lasts five minutes, so make a client per request with a fresh token, refreshing on your server first when the token is close to `exp`. Agents and knowledge are not in 2.0.0; call those routes over HTTP.
+
+## Connected apps and revoking
+
+People see every app they connected in **Connected apps** in their LocusGraph account (`https://accounts.locusgraph.com/connected-apps`, dev: `https://accounts.dev.locusgraph.com/connected-apps`), with what each can do, and revoke one there. Your app can also revoke a refresh token itself, for example on sign-out, at the revoke endpoint from [discovery](/locusgraph/apps/sign-in#discovery).
+
+### Revoking
+
+Revoking, like turning an app off or deleting it, stops new tokens at once: refresh tokens are gone and the token endpoint refuses. An access token already issued is checked without asking the platform, so it keeps working until it expires: up to 300 seconds, plus up to 60 seconds of allowed clock skew. Removing a person from the org is faster, about 30 seconds, because the API checks membership on each call.
+
+Design for that window. If your app must stop acting for a person the moment they revoke, stop using their token on your side as well.
+
+## Next
+
+- **[A knowledge base for each customer](/locusgraph/apps/customer-graphs)**: your own server, a graph per customer and keys held to one graph

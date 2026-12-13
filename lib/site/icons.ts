@@ -198,6 +198,12 @@ const PAGE_ICONS: Record<string, Icon> = {
   "skill-md": ScrollIcon,
   knowledge: BookOpenIcon,
   "search-knowledge": MagnifyingGlassIcon,
+
+  // LocusGraph apps
+  register: PlugIcon,
+  "sign-in": KeyIcon,
+  tokens: LockIcon,
+  "customer-graphs": BuildingsIcon,
 };
 
 /**
@@ -228,6 +234,7 @@ const GROUP_ICONS: Record<string, Icon> = {
   CLI: TerminalWindowIcon,
   MCP: PlugIcon,
   Agents: RobotIcon,
+  Apps: PlugIcon,
   API: WebhooksLogoIcon,
 };
 
