@@ -40,5 +40,25 @@
   ],
   "observability": {
     "enabled": true
+  },
+  // Staging, for rehearsing a launch on its own Worker and hostname before
+  // production (platform `docs/deployment/production.md`, Part 1). Deployed
+  // with `pnpm deploy:staging`. Everything above is production and stays as it
+  // is; `routes` is not inherited by an environment, so it is named again
+  // here, and staging never takes the production hostnames.
+  "env": {
+    "staging": {
+      "name": "locusgraph-docs-staging",
+      "workers_dev": true,
+      "routes": [
+        {
+          "pattern": "docs.staging.locusgraph.com",
+          "custom_domain": true
+        }
+      ],
+      "observability": {
+        "enabled": true
+      }
+    }
   }
 }
