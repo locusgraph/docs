@@ -30,7 +30,14 @@ In the accounts console, open **API keys** and make a key of the **Management** 
 | Production | `https://accounts.locusgraph.com/keys/new` |
 | Dev | `https://accounts.dev.locusgraph.com/keys/new` |
 
-A management key is an `lg_sk_` key that can create graphs, make and revoke customer keys, and read usage and set caps on the graphs it made. It cannot read or write memories itself, and it reaches no other graph of your org: personal graphs, graphs made in the console and agent graphs are out of its reach. Keep it on your server only.
+A management key is an `lg_sk_` key that can create graphs, make and revoke customer keys, and read the usage of, set caps on and delete the graphs this org's management keys made. It cannot read or write memories itself, and it reaches no other graph of your org: personal graphs, graphs made in the console and agent graphs are out of its reach. Keep it on your server only.
+
+<Callout tone="warn" title="Every management key reaches every customer graph">
+  A graph made by one management key is reachable by every management key of your org. A second
+  key, say one per service, can revoke the first key's customer keys, change their caps and delete
+  their graphs. Treat a leak of any management key as a leak of all your customers' graphs, and
+  rotating one key does not fence off the others.
+</Callout>
 
 ## A graph per customer
 
