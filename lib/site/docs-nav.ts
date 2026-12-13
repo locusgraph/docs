@@ -1118,6 +1118,48 @@ const LG_AGENTS: DocsTree = {
   ],
 };
 
+/**
+ * Building on LocusGraph for other people: apps that sign a person in with
+ * their LocusGraph account, and servers that give each customer a graph.
+ */
+const LG_APPS: DocsTree = {
+  title: "Apps",
+  href: "/locusgraph/apps/register",
+  blurb: "Sign people in with their LocusGraph account, or give each customer a graph.",
+  sections: [
+    {
+      title: "Connect with LocusGraph",
+      items: [
+        {
+          title: "Registering an app",
+          href: "/locusgraph/apps/register",
+          blurb: "Developer apps, redirect addresses, the secret and review",
+        },
+        {
+          title: "Signing people in",
+          href: "/locusgraph/apps/sign-in",
+          blurb: "Authorization code with PKCE, resource, scopes and consent",
+        },
+        {
+          title: "Tokens and the API",
+          href: "/locusgraph/apps/tokens",
+          blurb: "Calling the API, rate limits, the client and revoking",
+        },
+      ],
+    },
+    {
+      title: "Your own customers",
+      items: [
+        {
+          title: "A knowledge base for each customer",
+          href: "/locusgraph/apps/customer-graphs",
+          blurb: "A management key, a graph and a key per customer, usage and caps",
+        },
+      ],
+    },
+  ],
+};
+
 const LG_API: DocsTree = {
   title: "API",
   href: "/locusgraph/api/search-memories",
@@ -1177,6 +1219,7 @@ export const NAV: Record<Product, DocsTree[]> = {
     LG_REVIEW,
     LG_MCP,
     LG_AGENTS,
+    LG_APPS,
     LG_GRAPHS,
     LG_API,
     LG_ENTERPRISE,
