@@ -44,10 +44,12 @@ Every error has the shape `{ "success": false, "error": { "code": "...", "messag
 
 ## Rate limits
 
-Each app has a rate limit, 60 requests a minute unless LocusGraph sets another for it. It counts per person using the app, so one busy person does not slow down everyone else.
+Each app has a rate limit, 60 a minute unless LocusGraph sets another for it. The API and the token endpoint count it differently.
 
-- **On the API** (`/v1` and `/agents/mcp`), going over answers `429` `RATE_LIMITED` with `Retry-After` and the `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers. The API's own per-route limits apply as well.
-- **On the token endpoint**, the same limit covers code exchanges, and refreshes are cheaper: the default allows 60 exchanges or 720 refreshes a minute. Going over answers `429` `{"error":"rate_limited"}` with `retry-after`.
+- **On the API** (`/v1` and `/agents/mcp`), the limit counts per person using the app, so one busy person does not slow down everyone else. Going over answers `429` `RATE_LIMITED` with `Retry-After` and the `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset` headers. The API's own per-route limits apply as well.
+- **On the token endpoint**, the limit is one budget per app, shared by every person using it. A code exchange costs 12 times a refresh: the default allows 60 sign-ins or 720 refreshes a minute across all your users. Going over answers `429` `{"error":"rate_limited"}` with `retry-after`, for sign-ins and refreshes alike.
+
+Size the token budget for your whole user base. Access tokens last five minutes, so each active person refreshes about once every five minutes: at the default, about 3,600 people active at once use up the refresh budget, and then every one of them is refused. Refresh only when a token is near expiry and a request needs it, and ask LocusGraph to raise your app's limit before you get close.
 
 Wait for `Retry-After` before trying again.
 
@@ -71,7 +73,7 @@ The published client (2.0.0) does not refresh tokens. An access token lasts five
 
 ## Connected apps and revoking
 
-People see every app they connected in **Connected apps** in the console (`https://app.locusgraph.com/connected-apps`), with what each can do, and revoke one there. Your app can also revoke a refresh token itself, for example on sign-out, at the revoke endpoint from [discovery](/locusgraph/apps/sign-in#discovery).
+People see every app they connected in **Connected apps** in their LocusGraph account (`https://accounts.locusgraph.com/connected-apps`, dev: `https://accounts.dev.locusgraph.com/connected-apps`), with what each can do, and revoke one there. Your app can also revoke a refresh token itself, for example on sign-out, at the revoke endpoint from [discovery](/locusgraph/apps/sign-in#discovery).
 
 ### Revoking
 
