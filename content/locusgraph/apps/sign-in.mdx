@@ -116,6 +116,27 @@ The answer is in the access token as `graph_ids`: `["*"]` for every graph, or th
   person to choose every graph.
 </Callout>
 
+## Choosing agents
+
+When the app asks for `agents:read` or `agents:write`, the consent screen also asks **Which agents can it use?** It lists the org's agents as checkboxes, plus **Every agent, including agents made later**.
+
+- Nothing is ticked at first, and **Allow** stays disabled until the person picks at least one.
+- A person can pick up to 20 agents, or every agent.
+- Changing the org clears the choice, since agents belong to an org.
+- If the org's agents cannot be loaded, only **Every agent** can be picked.
+
+The choice is in the access token as `agent_slugs`:
+
+| `agent_slugs` | The token reaches |
+| --- | --- |
+| absent, or `["*"]` | Every agent of the org, including agents made later. Grants from before agent choice existed have no claim and keep every agent |
+| `["triage", "dispatch@<share id>"]` | Only those agents. A handle is the agent's slug, or `slug@share_id` for an agent shared with the org |
+| `[]` | No agent |
+
+Any other value is refused with `401`. A person can change the choice later in **Connected apps** with **Change agents**. The app gets the new choice at its next refresh, so within five minutes.
+
+What a token limited to some agents can and cannot do is in [Tokens and the API](/locusgraph/apps/tokens#agents-a-token-can-use).
+
 ## Refresh tokens
 
 A refresh token is issued only with `offline_access`, and lasts 30 days. Each refresh returns a new refresh token and ends the old one:

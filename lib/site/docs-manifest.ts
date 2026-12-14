@@ -24,6 +24,7 @@ export const DOCS: Record<Product, Record<string, () => Promise<DocModule>>> = {
     "apps/customer-graphs": () => import("@/content/locusgraph/apps/customer-graphs.mdx"),
     "agents/knowledge": () => import("@/content/locusgraph/agents/knowledge.mdx"),
     "agents/search-knowledge": () => import("@/content/locusgraph/agents/search-knowledge.mdx"),
+    "agents/skill-versions": () => import("@/content/locusgraph/agents/skill-versions.mdx"),
     "agents/skill-md": () => import("@/content/locusgraph/agents/skill-md.mdx"),
     "mcp/overview": () => import("@/content/locusgraph/mcp/overview.mdx"),
     "mcp/connecting": () => import("@/content/locusgraph/mcp/connecting.mdx"),

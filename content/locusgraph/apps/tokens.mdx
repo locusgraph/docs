@@ -42,6 +42,29 @@ Treat the token as opaque in your app unless you need one of these. The API chec
 
 Every error has the shape `{ "success": false, "error": { "code": "...", "message": "..." } }`.
 
+## Agents a token can use
+
+The API reads `agent_slugs` from the token (see [Choosing agents](/locusgraph/apps/sign-in#choosing-agents)) and holds the token to those agents, on REST and on `/agents/mcp` alike:
+
+- `GET /v1/agents` and `list_agents` list only the granted agents.
+- Any route under `/v1/agents/:slug` for another agent answers `403` `agent not in grant`. So do `load_skill` and `search_knowledge` on another agent, and `record_step`, `propose_lesson`, `ask_question` and `finish_run` on another agent's run, as a JSON-RPC error with HTTP `403`.
+- An agent that does not exist gets the same answer, so the error does not reveal which agents exist.
+- A token limited to some agents cannot create, import or delete agents, and cannot reach `/v1/agents/keys` or `/v1/agents/invitations`.
+- An agent's own graph holds its skill, lessons and knowledge. The memory API (`/v1/events`, `/v1/memories`, `/v1/graphs/:id` and `/mcp`) refuses that graph to a token that was not given the agent, even one that can reach every graph.
+
+A token with `agent_slugs` absent or `["*"]` reaches every agent its scopes and the person's role allow.
+
+## MCP clients
+
+An MCP client such as Claude connects to the API's own MCP servers and signs in through LocusGraph's OAuth for MCP clients. It does not register as an app. There are two servers, each with its own scopes:
+
+| Server | Address | Scopes it asks for |
+| --- | --- | --- |
+| Memory | `https://api.locusgraph.com/mcp` | `profile`, `memory.read`, `memory.write` |
+| Agents | `https://api.locusgraph.com/agents/mcp` | `profile`, `agents.read`, `agents.run` |
+
+Each server publishes its own protected-resource metadata (`/.well-known/oauth-protected-resource/mcp` and `/.well-known/oauth-protected-resource/agents/mcp`), and its `401` points the client there, so a client added with the agents address asks for agent scopes. The consent screen then lists the org's agents as checkboxes, plus **Every agent (includes agents made later)**, and shows no graph picker when no memory scope is asked for. Nothing is ticked at first, and allowing with nothing ticked grants no agent. The token carries the same `agent_slugs` claim and is held to the chosen agents the same way.
+
 ## Rate limits
 
 Each app has a rate limit, 60 a minute unless LocusGraph sets another for it. The API and the token endpoint count it differently.

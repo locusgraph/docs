@@ -1,0 +1,93 @@
+export const meta = {
+  title: "New versions of a skill | LocusGraph docs",
+  description:
+    "Change a ready agent's skill by saving the whole folder as its next version: the preview plan, how steps keep their ids and lessons, orphaned lessons, and what runs see meanwhile.",
+};
+
+# New versions of a skill
+
+Once an agent's skill is ready, uploading the folder again does not change it. To change the skill, save the whole folder as the skill's next version. Steps that are still there keep their ids and their lessons, so what the agent learned stays with the steps it learned it on.
+
+## In the console
+
+1. Open the agent's **Skill** tab and choose **Preview a new version**. Only the agent's owner sees it.
+2. Choose the whole skill folder, not `SKILL.md` alone, so the links in `SKILL.md` find their files. Dropping the folder works too. Nothing changes until you save.
+3. Read the plan:
+   - a summary such as `Version 1 to 2: 6 steps kept, 1 added, 1 removed`;
+   - each step marked kept, new, or goes, with how many lessons it has, and a renamed step shown as `old title → new title`;
+   - a warning when a step goes, with the lessons on it;
+   - the files added, changed and removed;
+   - the problems and warnings of an [upload preview](/locusgraph/agents/skill-md#previewing-an-upload). A problem must be fixed before you can save.
+4. Choose **Save as version N+1**, where N is the current version.
+5. The upload goes through its stages: **Reading**, **Sorting** and **Linking**, then **It learned your skill**. The card shows **Putting version N in place** until the new version is live.
+6. The agent's header shows the new version, and History gets a **Versioned** entry with the same summary as the plan.
+
+Saving names the version it starts from. If someone else saved a version since you previewed, the save is refused; preview again.
+
+## How steps are matched
+
+Each step of the new `SKILL.md` is matched to a step of the current version by its title, never by its place in the list:
+
+1. Same title, ignoring case, spacing and a trailing `.`, `:`, `;` or `!`: the step keeps its id and its lessons.
+2. Otherwise, at least half the words of the two titles shared (`Wire the form` and `Wire the form properly`): it keeps its id and lessons too, and the plan shows the rename.
+3. Otherwise it is a new step with a new id.
+
+A step of the current version that matches nothing is removed. Two steps that only share a place in the list are different steps: a lesson moved to the wrong step is worse than one left without a step.
+
+## Lessons on removed steps
+
+Lessons on a step or section the new version removes become **orphaned**. They are never deleted:
+
+- they stay in the agent's lesson list, under **Orphaned lessons** on the Skill tab, and History records an `orphaned` event for each;
+- they are no longer served to runs, because the step they were about is gone.
+
+## What runs see meanwhile
+
+A run keeps the version that is in place until the new one is applied. While the new version is being read, `load_skill`, the agent's page and its counts all show the current version, not a mix of the two. The new version is applied in one step once every file is read: the old version's leftovers are removed, the version number goes up, and the **Versioned** entry is written.
+
+## When a version fails
+
+If a file of the new version fails, the version is dropped:
+
+- what it added is deleted, and the agent stays ready at its old version;
+- the run cannot be retried: **Retry** on it is refused. Preview the folder again and save it again.
+
+A step the failed version had already rewritten in place keeps the new text. If that matters, save the version again.
+
+## A closing checklist becomes one step
+
+A skill whose steps are numbered headings often ends with a short list of things to confirm:
+
+```markdown
+### 7. Layout and composition
+
+...
+
+## Final UI check: steps before shipping
+
+1. Open the page at phone width.
+2. Check the contrast in both themes.
+3. Check every link.
+4. Check the empty states.
+5. Record what you checked.
+```
+
+A numbered list after the heading steps, whose heading names a procedure or whose items mostly start with a verb, becomes one more step. Its title is the heading up to a colon or a spaced dash, here `Final UI check`, and each item, with its sub-items, becomes a check on that step. The preview notes it. A list inside a step heading stays in that step's text, as before.
+
+## Over REST
+
+`POST /v1/agents/:slug/ingest?new_version=1` takes the same multipart folder as a first upload.
+
+| Query | |
+| --- | --- |
+| `new_version=1` | Make the next version of a ready skill |
+| `expected_version=N` | Refuse with `409` unless the agent is at version N |
+| `dry_run=1` | Answer the upload preview plus `plan`, and save nothing |
+
+The plan is `{ version: { from, to }, steps: { kept, added, removed }, files: { added, changed, removed }, problems, warnings }`. Without `dry_run`, it answers `202` with the run. It answers `409` while another upload of the agent is running, and `403` to anyone but the owning account, dry run included, because the plan shows the owner's lessons.
+
+A plain upload to a ready skill answers `409` and names this route.
+
+## Next
+
+- **[Writing a SKILL.md](/locusgraph/agents/skill-md)**: what the parser keeps
