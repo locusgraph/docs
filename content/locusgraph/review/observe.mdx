@@ -10,7 +10,7 @@ export const meta = {
 
 ```typescript
 const { observed, observation_id } = await client.observe({
-  graphId: "acme",
+  graph_id: "acme",
   source: "turn",
   payload: "user: we should never deploy on Fridays\nassistant: noted, I'll avoid it",
 });
@@ -37,9 +37,9 @@ You are not saying *"file this under `policy:deployments` as a constraint"*. You
 | --- | --- | --- |
 | `source` | Yes | One of `policy`, `verified`, `tool`, `turn` |
 | `payload` | Yes | A string, or any JSON object. Max 64 KB |
-| `graphId` | No | Falls back to the client default |
+| `graph_id` | No | Falls back to the client default |
 | `stream` | No | A name to keep concurrent workflows apart |
-| `observedAt` | No | When it happened, epoch seconds |
+| `observed_at` | No | When it happened, epoch seconds |
 
 ### The four sources
 

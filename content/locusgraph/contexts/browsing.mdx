@@ -63,9 +63,9 @@ const results = await client.searchContexts("alice", "acme", {
 
 ```typescript
 const { context, stats } = await client.getContextDetails({
-  graphId: "acme",
-  contextType: "person",
-  contextName: "alice",
+  graph_id: "acme",
+  context_type: "person",
+  context_name: "alice",
 });
 ```
 
@@ -76,10 +76,10 @@ The context's metadata, and its stats beside it. Worth reading before
 
 ```typescript
 const { relationships } = await client.getContextRelationships({
-  graphId: "acme",
-  contextType: "person",
-  contextName: "alice",
-  linkType: "extends",
+  graph_id: "acme",
+  context_type: "person",
+  context_name: "alice",
+  link_type: "extends",
   direction: "outgoing",
 });
 ```
@@ -92,12 +92,12 @@ Both matter. *What does Alice extend?* is outgoing. *Who works at Acme?* is inco
 
 ```typescript
 const graph = await client.getContextGraph({
-  graphId: "acme",
-  contextType: "person",
-  contextName: "alice",
+  graph_id: "acme",
+  context_type: "person",
+  context_name: "alice",
 });
 
-const everything = await client.getFullContextGraph({ graphId: "acme" });
+const everything = await client.getFullContextGraph({ graph_id: "acme" });
 ```
 
 One is the neighbourhood around a context; the other is every node and edge. The second grows with the graph. Reach for it to draw a picture, not inside a request path.

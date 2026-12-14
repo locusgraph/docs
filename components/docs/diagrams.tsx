@@ -797,17 +797,17 @@ export function ThreeJobs() {
     {
       name: "narrowing",
       why: "fewer candidates, tighter answers",
-      opts: "limit · contextIds · contextTypes · sources",
+      opts: "limit · context_ids · context_types · sources",
     },
     {
       name: "widening",
       why: "pull in more than the search hit",
-      opts: "boostContextIds · coverageContextIds · coverageGroupPrefix · expandDepth",
+      opts: "boost_context_ids · coverage_context_ids · coverage_group_prefix · expand_depth",
     },
     {
       name: "reshaping",
       why: "change what comes back",
-      opts: "format · semanticWeight",
+      opts: "format · semantic_weight",
     },
   ];
 

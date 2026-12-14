@@ -28,11 +28,11 @@ const { summary, facts, coverage } = await client.deepRecall({
 ```typescript
 await client.deepRecall({
   question: "What did we decide about churn, and why?",
-  contextIds: ["session:retention_research"],
+  context_ids: ["session:retention_research"],
 });
 ```
 
-`contextIds` is **a hint, not a filter**. It says where to begin; the walk goes wherever the graph leads. That is the opposite of `contextIds` on a search, which restricts.
+`context_ids` is **a hint, not a filter**. It says where to begin; the walk goes wherever the graph leads. That is the opposite of `context_ids` on a search, which restricts.
 
 ## What comes back
 
@@ -60,7 +60,7 @@ await client.deepRecall({
 }
 ```
 
-`locus` and `contexts` are both reusable, one to fetch or delete the memory, the other as `contextIds` in a follow-up call.
+`locus` and `contexts` are both reusable, one to fetch or delete the memory, the other as `context_ids` in a follow-up call.
 
 ### Three fields that tell you how much to trust the answer
 
@@ -73,7 +73,7 @@ await client.deepRecall({
 <Callout tone="trap" title="Check `coverage` and `fallback` before trusting the summary">
   A `partial` answer is built on an incomplete walk, and `fallback: true` means you did not get a
   walk at all. Both still return a `summary` and both still cost you. On `partial`, re-ask with
-  sharper `contextIds`.
+  sharper `context_ids`.
 </Callout>
 
 `summary` is **absent** when the synthesis pass failed. `facts` will still be there. Write the branch that uses them.

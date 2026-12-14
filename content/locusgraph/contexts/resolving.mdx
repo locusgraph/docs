@@ -43,7 +43,7 @@ Point the placeholder at the memory that fulfils it:
 
 ```typescript
 const result = await client.resolve({
-  graphId: "acme",
+  graph_id: "acme",
   context_id: "vendor:agreement",
   locus_id: "L9f3a1c42e7b85d10",
 });
@@ -59,7 +59,7 @@ const result = await client.resolve({
 
 ```typescript
 const { results, total_resolved } = await client.batchResolve({
-  graphId: "acme",
+  graph_id: "acme",
   resolutions: [
     { context_id: "vendor:agreement", locus_id: "L9f3a1c42e7b85d10" },
     { context_id: "policy:renewal", locus_id: "L4c81b0d7fa2e6391" },
