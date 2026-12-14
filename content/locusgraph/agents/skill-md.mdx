@@ -125,11 +125,13 @@ Something that did not work as described and now does.
 
 ## Steps come from structure
 
-A step is one of two things.
+A step is one of these.
 
 **A numbered heading.** `## 1. Find the range`, `Step 1: Find the range`, `Phase 1: ...` or `Stage 1: ...`. Only the shallowest level at which numbered headings appear counts; a numbered heading deeper than that stays inside its step. A heading step holds its heading and everything under it up to the next heading at its level, sub-headings included.
 
 **A numbered list, when the skill has no numbered headings.** Each top-level item of a numbered list whose items mostly start with an imperative verb (`Read`, `Copy`, `Open`) is a step. Under a heading that starts with `Steps`, `Procedure` or `Workflow`, starts with `How to`, is `Process`, or ends in one of those words (`Deployment steps`, `Release process`), any top-level numbered list counts, unless most of its items start lowercase. With no numbered list under such a heading, each imperative top-level bullet is a step.
+
+**A closing list, after numbered headings.** A numbered list after the heading steps, whose heading names a procedure or whose items mostly start with a verb, becomes one more step, titled by its heading up to a colon or spaced dash, with each item as a check on it. See [New versions of a skill](/locusgraph/agents/skill-versions#a-closing-checklist-becomes-one-step).
 
 Nothing else becomes a step. Bullets that are not imperative, lists of names and lists of traits stay text. `How it works` and `Process notes` are not procedure headings.
 
@@ -253,7 +255,7 @@ The files list in a default response carries only `id`, `path`, `kind` and `byte
 
 ## What changes a skill
 
-Steps change only with a new upload of the skill.
+Steps change only with a [new version](/locusgraph/agents/skill-versions) of the skill: the whole folder, saved as version N+1. Steps that are still there keep their ids and lessons.
 
 - The owner can replace one bundled file with `PUT /v1/agents/:slug/files/*path`. Its reference sections are rebuilt; steps, step ids and lessons stay. `SKILL.md` cannot be replaced this way.
 - [Knowledge documents](/locusgraph/agents/knowledge) add concepts beside the skill and never edit it. Where one disagrees with a step, History gets a step to review.

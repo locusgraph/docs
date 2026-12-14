@@ -1098,6 +1098,11 @@ const LG_AGENTS: DocsTree = {
           href: "/locusgraph/agents/skill-md",
           blurb: "Phases, steps, rules, checks and bundled files the parser keeps",
         },
+        {
+          title: "New versions of a skill",
+          href: "/locusgraph/agents/skill-versions",
+          blurb: "Preview the plan, save version N+1, and keep each step's lessons",
+        },
       ],
     },
     {
