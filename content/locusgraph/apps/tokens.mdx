@@ -78,21 +78,32 @@ Wait for `Retry-After` before trying again.
 
 ## With `@locusgraph/client`
 
-The client sends its secret as a bearer token, so a person's access token works in its place:
+From 2.2.0 the client takes a person's tokens and refreshes them itself. Run it on your server, since refreshing needs the app's client secret:
 
 ```typescript
 import { LocusGraphClient } from "@locusgraph/client";
 
 const client = new LocusGraphClient({
   server_url: "https://api.dev.locusgraph.com",
-  agent_secret: accessToken,
+  access_token: tokens.access_token,
+  refresh_token: tokens.refresh_token,
+  expires_at: tokens.expires_at,
+  issuer: "https://platform.dev.locusgraph.com",
+  client_id,
+  client_secret,
+  on_tokens: (fresh) => saveTokens(userId, fresh),
 });
 
 const graphs = await client.listGraphs();
 await client.retrieveMemories({ query: "what does this customer prefer?", graph_id: graphId });
 ```
 
-The published client (2.0.0) does not refresh tokens. An access token lasts five minutes, so make a client per request with a fresh token, refreshing on your server first when the token is close to `exp`. Agents and knowledge are not in 2.0.0; call those routes over HTTP.
+- The client refreshes 60 seconds before `expires_at` (`refresh_leeway_seconds`), and once more if the API answers `401`. Calls made at the same time share one refresh.
+- Refresh tokens rotate, so save the new set in `on_tokens` every time. It runs before the request that needed the refresh is sent.
+- A refresh the platform refuses throws an `OAuthError`, for example `invalid_grant`. The person must sign in again.
+- The client sends `resource` on every refresh, defaulting to its own `server_url`.
+
+The package also exports `startSignIn`, `parseCallback` and `exchangeCode` for [the sign-in flow](/locusgraph/apps/sign-in#the-flow), and from 2.1.0 it has agent and knowledge methods (`listAgents`, `getAgentSkill`, `teachAgent` and more), held to the token's [agents](#agents-a-token-can-use) like any other call.
 
 ## Connected apps and revoking
 

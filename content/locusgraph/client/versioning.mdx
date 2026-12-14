@@ -18,10 +18,18 @@ The SDK talks to `v1`. Upgrading the package does not change which API version y
 ## Pin the client
 
 ```json
-{ "dependencies": { "@locusgraph/client": "1.0.0" } }
+{ "dependencies": { "@locusgraph/client": "2.2.1" } }
 ```
 
-The client is at **1.0**, so a minor bump will not break you. Pin exactly anyway and upgrade deliberately, rather than taking whatever a fresh install resolves.
+The client is at **2.2.1**, so a minor bump will not break you. Pin exactly anyway and upgrade deliberately, rather than taking whatever a fresh install resolves.
+
+<Callout tone="trap" title="2.0 renamed every option you pass to snake_case">
+  `serverUrl`, `agentSecret` and `graphId` on the constructor became `server_url`, `agent_secret`
+  and `graph_id`, and every option on a call moved the same way: `context_ids`,
+  `boost_context_ids`, `semantic_weight` and the rest. TypeScript flags a 1.x spelling; plain
+  JavaScript ignores it, so the client falls back to the environment or its defaults. Positional
+  arguments did not change. The package README lists every renamed field.
+</Callout>
 
 <Callout tone="trap" title="0.x clients do not work against the current engine">
   1.0 renamed four response fields: `event_id` to `locus_id`, `kind` to `value`, `relevance` to

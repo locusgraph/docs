@@ -31,10 +31,10 @@ Each field takes an **array** of context ids. See [Store an event](/locusgraph/r
 
 ```typescript
 await client.linkContexts({
-  graphId: "acme",
-  fromContextId: "person:alice",
-  toContextId: "org:acme",
-  linkType: "extends",
+  graph_id: "acme",
+  from_context_id: "person:alice",
+  to_context_id: "org:acme",
+  link_type: "extends",
 });
 ```
 
@@ -59,10 +59,10 @@ Direction matters. `from` **extends** `to`: Alice is a more specific thing than 
 
 ```typescript
 await client.unlinkContexts({
-  graphId: "acme",
-  fromContextId: "person:alice",
-  toContextId: "org:initech",
-  linkType: "extends",
+  graph_id: "acme",
+  from_context_id: "person:alice",
+  to_context_id: "org:initech",
+  link_type: "extends",
 });
 ```
 

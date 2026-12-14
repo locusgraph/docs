@@ -15,7 +15,7 @@ Two ways to run LocusGraph. Both are operated by us; they differ in whether the 
 | Data location | Our region | A region you choose |
 | You operate | Nothing | Nothing |
 | Upgrades | Automatic | Scheduled with you |
-| Client change | - | `serverUrl` |
+| Client change | - | `server_url` |
 
 ## Managed
 
@@ -23,8 +23,8 @@ The default. Point the client at a region server and hold a key.
 
 ```typescript
 const client = new LocusGraphClient({
-  serverUrl: "https://api.locusgraph.com",
-  agentSecret: process.env.LOCUSGRAPH_AGENT_SECRET,
+  server_url: "https://api.locusgraph.com",
+  agent_secret: process.env.LOCUSGRAPH_AGENT_SECRET,
 });
 ```
 
@@ -36,8 +36,8 @@ A LocusGraph instance that is yours alone, your own database and vector index, i
 
 ```typescript
 const client = new LocusGraphClient({
-  serverUrl: "https://acme.locusgraph.com",
-  agentSecret: process.env.LOCUSGRAPH_AGENT_SECRET,
+  server_url: "https://acme.locusgraph.com",
+  agent_secret: process.env.LOCUSGRAPH_AGENT_SECRET,
 });
 ```
 
@@ -73,7 +73,7 @@ Most teams stop at three. The other two exist for requirements you already know 
 
 ## Moving between them
 
-Graphs do not follow a change of `serverUrl`. Moving from Managed to Dedicated is a data migration, not a configuration change. Plan it as one, and prefer deciding correctly at the start.
+Graphs do not follow a change of `server_url`. Moving from Managed to Dedicated is a data migration, not a configuration change. Plan it as one, and prefer deciding correctly at the start.
 
 ## Next
 

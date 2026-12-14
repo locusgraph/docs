@@ -12,7 +12,7 @@ The SDK connects to a **region server** directly, not a proxy, not the dashboard
 
 ```typescript
 const client = new LocusGraphClient({
-  serverUrl: "https://api.locusgraph.com",
+  server_url: "https://api.locusgraph.com",
 });
 ```
 
@@ -56,7 +56,7 @@ Two levels:
 
 ```typescript
 // one context, and any memory it was the last thread holding
-await client.forgetContext({ graphId, contextType: "person", contextName: "alice" });
+await client.forgetContext({ graph_id: graphId, context_type: "person", context_name: "alice" });
 
 // one memory
 await client.deleteLocus(locusId, graphId);

@@ -17,14 +17,14 @@ Fewer candidates, tighter answers.
 | Option | What it does |
 | --- | --- |
 | `limit` | Maximum memories to return |
-| `contextIds` | **Restricts** the search to these contexts |
-| `contextTypes` | Restricts by type, as `{ type: [names] }` |
+| `context_ids` | **Restricts** the search to these contexts |
+| `context_types` | Restricts by type, as `{ type: [names] }` |
 | `sources` | Only memories from these [sources](/locusgraph/remember/sources) |
 
 ```typescript
 await client.retrieveMemories({
   query: "what did we decide?",
-  contextIds: ["project:billing_ui"],
+  context_ids: ["project:billing_ui"],
   sources: ["user", "verified"],
   limit: 10,
 });
@@ -36,14 +36,14 @@ More candidates, better recall on questions about a known thing.
 
 | Option | What it does |
 | --- | --- |
-| `boostContextIds` | **Additive.** Memories linked to these join the pool alongside the search hits |
-| `coverageContextIds` | Additive, plus a reserved share of the window spread across those contexts' timeline |
-| `coverageGroupPrefix` | How coverage spreads its picks, a context-id prefix of yours, e.g. `"session:"`. Unset means by calendar day |
-| `expandDepth` | How many levels of links to follow. Default `1`; use `2` for grandchildren |
+| `boost_context_ids` | **Additive.** Memories linked to these join the pool alongside the search hits |
+| `coverage_context_ids` | Additive, plus a reserved share of the window spread across those contexts' timeline |
+| `coverage_group_prefix` | How coverage spreads its picks, a context-id prefix of yours, e.g. `"session:"`. Unset means by calendar day |
+| `expand_depth` | How many levels of links to follow. Default `1`; use `2` for grandchildren |
 
-<Callout tone="trap" title="`contextIds` restricts, `boostContextIds` widens">
-  They look alike and do opposite things. Pass `contextIds: ["person:alice"]` and nothing outside
-  Alice's context can come back. Pass `boostContextIds: ["person:alice"]` and her memories join
+<Callout tone="trap" title="`context_ids` restricts, `boost_context_ids` widens">
+  They look alike and do opposite things. Pass `context_ids: ["person:alice"]` and nothing outside
+  Alice's context can come back. Pass `boost_context_ids: ["person:alice"]` and her memories join
   whatever the search already found. Reach for boost when the question is *about* a known entity: 
   it surfaces her facts even when the wording misses them.
 </Callout>
@@ -55,16 +55,16 @@ More candidates, better recall on questions about a known thing.
 | Option | Values |
 | --- | --- |
 | `format` | `"markdown"` (default) · `"toon"` · `"json"` |
-| `semanticWeight` | `0` to `1` |
+| `semantic_weight` | `0` to `1` |
 
-`semanticWeight` decides which way a query leans: `0` is keyword-only, `1` is meaning-only. Omit it for the server default, which is a blend.
+`semantic_weight` decides which way a query leans: `0` is keyword-only, `1` is meaning-only. Omit it for the server default, which is a blend.
 
 ```typescript
 // an exact module name: keyword knows best
-await client.retrieveMemories({ query: "billing_ui/settings.tsx", semanticWeight: 0 });
+await client.retrieveMemories({ query: "billing_ui/settings.tsx", semantic_weight: 0 });
 
 // a question in prose: meaning knows best
-await client.retrieveMemories({ query: "why did we move off DynamoDB?", semanticWeight: 1 });
+await client.retrieveMemories({ query: "why did we move off DynamoDB?", semantic_weight: 1 });
 ```
 
 Set it per query. The same graph wants different answers for a sentence and for an identifier.
@@ -73,11 +73,11 @@ Set it per query. The same graph wants different answers for a sentence and for 
 
 ```typescript
 const { items } = await client.retrieveMemories({
-  graphId: "acme",
+  graph_id: "acme",
   query: "what has Alice asked for on billing?",
-  boostContextIds: ["person:alice"],
-  contextTypes: { project: ["billing_ui"] },
-  expandDepth: 2,
+  boost_context_ids: ["person:alice"],
+  context_types: { project: ["billing_ui"] },
+  expand_depth: 2,
   sources: ["user"],
   limit: 20,
   format: "json",

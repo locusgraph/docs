@@ -18,8 +18,8 @@ One package. It ships the client and every request and response type. No provide
 import { LocusGraphClient } from "@locusgraph/client";
 
 const client = new LocusGraphClient({
-  agentSecret: process.env.LOCUSGRAPH_AGENT_SECRET,
-  graphId: "my-graph",
+  agent_secret: process.env.LOCUSGRAPH_AGENT_SECRET,
+  graph_id: "my-graph",
 });
 
 await client.storeEvent({
@@ -29,7 +29,7 @@ await client.storeEvent({
 });
 ```
 
-`serverUrl` is optional and defaults to `https://api.locusgraph.com`. [Connecting](/locusgraph/client/connecting) covers pointing it elsewhere.
+`server_url` is optional and defaults to `https://api.locusgraph.com`. [Connecting](/locusgraph/client/connecting) covers pointing it elsewhere.
 
 ## What comes with it
 
@@ -63,10 +63,10 @@ Built on `fetch`, so it runs anywhere `fetch` is global: Node 18 and later, Bun,
 ## Pin it
 
 ```json
-{ "dependencies": { "@locusgraph/client": "1.0.0" } }
+{ "dependencies": { "@locusgraph/client": "2.2.1" } }
 ```
 
-At 1.0, so a minor bump will not break you. [Versioning](/locusgraph/client/versioning) covers what moves and what stays, and what 1.0 renamed.
+At 2.2.1, so a minor bump will not break you. [Versioning](/locusgraph/client/versioning) covers what moves and what stays, and what 2.0 and 1.0 renamed.
 
 ## Next
 

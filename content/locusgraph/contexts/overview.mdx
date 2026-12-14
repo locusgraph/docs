@@ -66,14 +66,14 @@ const { contexts, not_found } = await client.batchGetContext(
 
 ```typescript
 const related = await client.getRelatedMemories({
-  contextType: "project",
-  contextName: "billing_ui",
+  context_type: "project",
+  context_name: "billing_ui",
   query: "what has been decided here?",
-  includeSelf: true,
+  include_self: true,
 });
 ```
 
-This searches the memories of **linked** contexts. `includeSelf` defaults to `false`, so the context's own memories are excluded unless you ask for them, which surprises people the first time.
+This searches the memories of **linked** contexts. `include_self` defaults to `false`, so the context's own memories are excluded unless you ask for them, which surprises people the first time.
 
 ## Deleting one
 
@@ -81,9 +81,9 @@ This searches the memories of **linked** contexts. `includeSelf` defaults to `fa
 
 ```typescript
 await client.forgetContext({
-  graphId: "acme",
-  contextType: "project",
-  contextName: "cancelled",
+  graph_id: "acme",
+  context_type: "project",
+  context_name: "cancelled",
 });
 ```
 

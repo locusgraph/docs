@@ -65,7 +65,7 @@ The plaintext key is shown **once**. Put it in your secret store before you clos
 The client reads `LOCUSGRAPH_AGENT_SECRET` from the environment, so nothing has to appear in code:
 
 ```typescript
-const client = new LocusGraphClient({ graphId: tenant.graphId });
+const client = new LocusGraphClient({ graph_id: tenant.graphId });
 ```
 
 ## A key in a browser

@@ -27,13 +27,13 @@ The client talks to a **region server** directly, and authenticates with an agen
 import { LocusGraphClient } from "@locusgraph/client";
 
 const client = new LocusGraphClient({
-  serverUrl: process.env.LOCUSGRAPH_SERVER_URL,   // default: https://api.locusgraph.com
-  agentSecret: process.env.LOCUSGRAPH_AGENT_SECRET,
-  graphId: process.env.LOCUSGRAPH_GRAPH_ID,       // optional default graph
+  server_url: process.env.LOCUSGRAPH_SERVER_URL,   // default: https://api.locusgraph.com
+  agent_secret: process.env.LOCUSGRAPH_AGENT_SECRET,
+  graph_id: process.env.LOCUSGRAPH_GRAPH_ID,       // optional default graph
 });
 ```
 
-`graphId` here is a default. Any call can name its own, and a call with no graph to resolve throws rather than guessing.
+`graph_id` here is a default. Any call can name its own, and a call with no graph to resolve throws rather than guessing.
 
 <Callout tone="warn" title="The agent secret is a bearer token">
   It goes in your secret store, never in client-side code. An unscoped token can create graphs; a graph-scoped one is confined to the single graph it was minted for. Prefer the narrow one.
@@ -77,9 +77,9 @@ with `format: "json"`, and you get an `items` array with scores, contexts and id
 import { LocusGraphClient } from "@locusgraph/client";
 
 const client = new LocusGraphClient({
-  serverUrl: process.env.LOCUSGRAPH_SERVER_URL,
-  agentSecret: process.env.LOCUSGRAPH_AGENT_SECRET,
-  graphId: "my-graph",
+  server_url: process.env.LOCUSGRAPH_SERVER_URL,
+  agent_secret: process.env.LOCUSGRAPH_AGENT_SECRET,
+  graph_id: "my-graph",
 });
 
 await client.storeEvent({
