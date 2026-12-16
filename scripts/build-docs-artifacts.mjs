@@ -139,15 +139,18 @@ function markdownOf(mdx) {
 
 /** What a reader would actually read, with the machinery taken out. */
 function readable(mdx) {
-  return mdx
-    .replace(/^export const meta = \{[\s\S]*?\n\};\n/, "")
-    .replace(/```[\s\S]*?```/g, " ") // code samples
-    .replace(/<[A-Z][A-Za-z]*\s*\/>/g, " ") // self-closing components
-    .replace(/<\/?[A-Za-z][^>]*>/g, " ") // component tags, keeping their prose
-    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // link text, not the href
-    .replace(/[#*_`|>-]/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
+  return (
+    mdx
+      .replace(/^export const meta = \{[\s\S]*?\n\};\n/, "")
+      .replace(/```[\s\S]*?```/g, " ") // code samples
+      .replace(/<[A-Z][A-Za-z]*\s*\/>/g, " ") // self-closing components
+      .replace(/<\/?[A-Za-z][^>]*>/g, " ") // component tags, keeping their prose
+      .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1") // link text, not the href
+      // An underscore inside a word is part of a name, such as `server_url`.
+      .replace(/[#*`|>-]|(?<!\w)_|_(?!\w)/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+  );
 }
 
 const docs = [];

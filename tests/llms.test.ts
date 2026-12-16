@@ -125,6 +125,38 @@ describe("llms-full.txt", () => {
     // A generator that lost its body would still pass the url check above.
     expect(full.length).toBeGreaterThan(100_000);
   });
+
+  it("keeps the underscores in a name", () => {
+    for (const name of ["server_url", "agent_secret", "context_types", "LOCUSGRAPH_SERVER_URL"]) {
+      expect(full).toContain(name);
+    }
+  });
+});
+
+/**
+ * `@locusgraph/client` reads snake_case options from 2.0 and drops a camelCase
+ * one without an error, so a page that shows the old spelling fails quietly.
+ *
+ * An option is a key (`graphId:`) or a name in backticks. A reader's own
+ * variable (`tenant.graphId`) and the client's error text, which still says
+ * `graphId`, are neither.
+ */
+describe("client options", () => {
+  const OLD =
+    "serverUrl|agentSecret|graphId|contextType|contextName|linkType|contextIds|contextTypes|expandDepth|semanticWeight|includeSelf|observedAt|fromContextId|toContextId|boostContextIds|coverageContextIds|coverageGroupPrefix";
+
+  it("are snake_case on every LocusGraph page", () => {
+    const option = new RegExp(`\\b(?:${OLD})\\??:|\`(?:${OLD})\\b`);
+    for (const slug of pages("locusgraph")) {
+      const page = readFileSync(`public/locusgraph/${slug}.md`, "utf8");
+      expect(page.match(option)?.[0], `${slug} shows a camelCase option`).toBeUndefined();
+    }
+  });
+
+  it("are snake_case in llms-full.txt", () => {
+    const full = readFileSync("public/llms-full.txt", "utf8");
+    expect(full.match(new RegExp(`\\b(?:${OLD})\\b`))?.[0]).toBeUndefined();
+  });
 });
 
 /**
